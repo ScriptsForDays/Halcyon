@@ -36,6 +36,27 @@ local Halcyon = loadstring(game:HttpGet("https://raw.githubusercontent.com/Scrip
 | `Halcyon:Unload()` | Unloads every window |
 | `Halcyon.Version`, `Halcyon.ThemeChanged` | The version string; a signal fired with the new theme's name |
 
+## Home
+
+`Window:Home()` puts a ready first tab in front of the others and opens it. It returns an ordinary tab, so add your own sections to it; calling it again returns the same one.
+
+```lua
+local Home = Window:Home({ Discord = "https://discord.gg/yourcode" })
+Home:Section({ Title = "Farm" }):Stat({ Title = "Coins", Value = 0 })
+```
+
+| Option | Block | Notes |
+|---|---|---|
+| `Identity` | Avatar in a ring, greeting, key and date | An expiring key shows the time left. Anonymous mode hides the name and avatar |
+| `Game`, `Server` | Game name and icon, players out of the maximum | Without a name it shows the place number |
+| `Rejoin`, `ServerHop` | Teleports | Each needs a second press. A server hop that cannot read the server list says why |
+| `CopyJoin` | A line of code that joins this server | Left out without a clipboard |
+| `Performance` | FPS, ping, time in this server | Updates once a second while the tab is open |
+| `Updates` | A button to the newest release | Needs `UpdateLog` on the window |
+| `Discord` | A Join the Discord button with the logo | Pass the invite link |
+
+Every block is on unless you pass `false`; `Title` and `Icon` rename the tab.
+
 ## Window
 
 ### Options for `CreateWindow`
@@ -103,6 +124,7 @@ Profile = {
 |---|---|
 | `Window:Set(name, value)`, `:Get(name)` | Turns a switch on or off while the hub runs, and reads it. See [Switches](#switches) |
 | `Window:Tab(options)` | Adds a tab |
+| `Window:Home(options)` | The built-in first tab: greeting and avatar, the game, Rejoin, Server hop and Copy join, FPS, ping and time in the server, then What's new and Discord. See [Home](#home) |
 | `Window:SelectTab(tab)` | Opens a tab |
 | `Window:SettingsTab(options)` | Adds the ready-made Settings tab |
 | `Window:Show()`, `:Hide()`, `:Toggle()` | Visibility |
@@ -246,7 +268,7 @@ Every element is created on a tab or section and returns a handle.
 | Element | Options | Value |
 |---|---|---|
 | `Button` | `Variant` (a Button look; without it the whole row is the button), `Icon`, `Effect`, `TrailingIcon`, `Hold` (seconds to hold with mouse, touch, gamepad A, Enter or the `Keybind`), `Confirm` (true or the wording of a confirming second press), `ShowDone` (a tick or cross after the Callback); `SetLoading(bool, text)`, `IsLoading()` | none; `Press()` runs it |
-| `Buttons` | `Buttons = { { Title, Icon, Variant, Callback } }`, optional `Title`: several buttons sharing one row | none |
+| `Buttons` | `Buttons = { { Title, Icon, Variant, Color, Confirm, Callback } }`, optional `Title`: several buttons sharing one row; `Color` fills a brand colour, `Confirm = true` needs a second press, `Equal = true` makes them one width | none |
 | `Toggle` | `Default`, `Style` (a Toggle look), `Thumb` (`"Circle"`, `"Oval"`, `"Square"`), `Keybind`, `Color`, `Outline`, `OutlineColor` | boolean |
 | `Slider` | `Min`, `Max`, `Step`, `Default`, `Suffix`, `Prefix`, `Percent`, `Format` (value to text), `Display` (`"Box"`, `"Text"`, `"Fraction"`, `"None"`), `DefaultMarker`, `Stacked`, `Range`, `Width`, `Tooltip`, `TooltipStyle`, `Live` | number; `{ low, high }` with `Range` |
 | `Dropdown` | `Values` (plain values or `{ Text, Value, Icon, Image, Description, Disabled }`, `{ Heading = "..." }`), `Default`, `Multi`, `AllowNone`, `Searchable`, `Placeholder`, `Width`, `Players` (with `ExcludeSelf`); `Refresh(values)` | one value or `nil`; a list with `Multi` |

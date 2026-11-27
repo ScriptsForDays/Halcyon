@@ -8,6 +8,7 @@ local Create = require("../Core/Create")
 local Env = require("../Core/Env")
 local Icons = require("../Core/Icons")
 local Motion = require("../Core/Motion")
+local Strings = require("../Core/Strings")
 local Theme = require("../Core/Theme")
 
 -- Discord's own brand colour, the same in every theme.
@@ -20,6 +21,10 @@ local LOGO = "rbxthumb://type=Asset&id=132364423955781&w=150&h=150"
 local FIRST_PORT, LAST_PORT = 6463, 6472
 
 local DiscordButton = {}
+
+-- For buttons elsewhere that wear the same mark and colour.
+DiscordButton.LOGO = LOGO
+DiscordButton.COLOR = BLURPLE
 
 -- Accepts an invite link, or a table { Link, Icon, Size, Label }. Anything
 -- else (false, nil) means no button.
@@ -152,6 +157,19 @@ function DiscordButton.new(scope, parent, settings, report)
 		scope:connect(target.Activated, press)
 	end
 	return button
+end
+
+-- The notice after a press, worded the same wherever the button sits.
+function DiscordButton.notify(window, how, link)
+	window:Notify({
+		Title = if how == "opened" then Strings.get("Opened in Discord") elseif how == "copied" then Strings.get("Discord invite copied") else Strings.get("Discord invite"),
+		Content = if how == "opened" then Strings.get("Accept the invite in the Discord app.") elseif how == "copied" then Strings.get("Paste it into your browser to join.") else link,
+		Kind = if how then "success" else "info",
+		-- A compact notice shows only its title, which would hide the link the
+		-- player has to type when nothing could open or copy it.
+		Style = if how then "Compact" else nil,
+		Duration = if how then 3 else 8,
+	})
 end
 
 return DiscordButton

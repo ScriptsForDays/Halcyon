@@ -141,6 +141,7 @@ local start
 
 local function buildDashboard(hub)
 	local Window, player = hub.window, hub.player
+	Window:Home({ Discord = DISCORD })
 	local Dashboard = Window:Tab({ Title = "Dashboard", Icon = "gauge", Group = "Features" })
 
 	local News = Dashboard:Section({ Title = "News", Icon = "flag" })

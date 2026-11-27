@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `Window:Home()` adds a first tab with the player's avatar in a ring, a greeting with the time left on their key, the game, Rejoin, Server hop and Copy join, FPS, ping and time in the server, and links to the update log and Discord, with a Join the Discord button in Discord's blue. Every block can be turned off.
+- Buttons in a group take `Confirm` (a second press before they run), `Color` for a brand fill and, on the group, `Equal` widths.
+- A Discord press that can neither open the app nor copy now shows the invite link. The notice hid it.
 - `Hold` buttons run again. The fill passed a `TweenInfo` where a timing name was expected, Roblox threw, and the hold never finished with any input.
 - A `Hold` button can be held with gamepad A or Enter while it is selected.
 - The `Keybind` on a `Hold` button now has to be held as well. A tap used to run it at once.

@@ -576,7 +576,7 @@ for _, name in
 		"Activated,MouseEnter,MouseLeave,MouseButton1Down,MouseButton1Up,MouseButton1Click,InputBegan,InputChanged,"
 			.. "InputEnded,FocusLost,Focused,Destroying,ChildAdded,ChildRemoved,Changed,Heartbeat,RenderStepped,"
 			.. "CharacterAdded,Completed,SelectionGained,SelectionLost,TouchTap,ReturnPressedFromOnScreenKeyboard,"
-			.. "PlayerAdded,PlayerRemoving,MouseButton2Click,DescendantAdded,MouseMoved",
+			.. "PlayerAdded,PlayerRemoving,MouseButton2Click,DescendantAdded,MouseMoved,TeleportInitFailed",
 		","
 	)
 do
@@ -869,6 +869,27 @@ function Methods:GetService(name)
 		services[name] = newInstance(name)
 	end
 	return services[name]
+end
+
+function Methods:GetProductInfoAsync(placeId)
+	if Stub.productInfo then
+		return Stub.productInfo(placeId)
+	end
+	error("no product info")
+end
+
+Stub.teleports = {}
+
+function Methods:Teleport(placeId)
+	table.insert(Stub.teleports, { method = "Teleport", placeId = placeId })
+end
+
+function Methods:TeleportToPlaceInstance(placeId, jobId)
+	table.insert(Stub.teleports, { method = "TeleportToPlaceInstance", placeId = placeId, jobId = jobId })
+end
+
+function Methods:GetNetworkPing()
+	return 0.048
 end
 
 function Methods:Create(target, info, goals)

@@ -701,12 +701,15 @@ local Create = import("Core/Create")
 local Env = import("Core/Env")
 local Icons = import("Core/Icons")
 local Motion = import("Core/Motion")
+local Strings = import("Core/Strings")
 local Theme = import("Core/Theme")
 local BLURPLE = Color3.fromRGB(88, 101, 242)
 local BLURPLE_HOVER = Color3.fromRGB(116, 127, 247)
 local LOGO = "rbxthumb://type=Asset&id=132364423955781&w=150&h=150"
 local FIRST_PORT, LAST_PORT = 6463, 6472
 local DiscordButton = {}
+DiscordButton.LOGO = LOGO
+DiscordButton.COLOR = BLURPLE
 function DiscordButton.settings(value)
 if type(value) == "string" and value ~= "" then
 return { Link = value }
@@ -820,6 +823,15 @@ scope:connect(target.MouseButton1Up, settle)
 scope:connect(target.Activated, press)
 end
 return button
+end
+function DiscordButton.notify(window, how, link)
+window:Notify({
+Title = if how == "opened" then Strings.get("Opened in Discord") elseif how == "copied" then Strings.get("Discord invite copied") else Strings.get("Discord invite"),
+Content = if how == "opened" then Strings.get("Accept the invite in the Discord app.") elseif how == "copied" then Strings.get("Paste it into your browser to join.") else link,
+Kind = if how then "success" else "info",
+Style = if how then "Compact" else nil,
+Duration = if how then 3 else 8,
+})
 end
 return DiscordButton
 end
@@ -1242,6 +1254,300 @@ window.dots.Parent = if sidebar then window.topbarActions else window.brand
 end
 end
 return Header
+end
+modules["Components/Home"] = function()
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local Create = import("Core/Create")
+local DiscordButton = import("Components/DiscordButton")
+local Env = import("Core/Env")
+local Profile = import("Components/Profile")
+local Row = import("Elements/Row")
+local Strings = import("Core/Strings")
+local SERVER_LIST = "https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100"
+local REFRESH_SECONDS = 1
+local Home = {}
+local function dateLine(settings)
+local parts = {}
+local ok, weekday = pcall(os.date, "%A")
+local dated, date = pcall(os.date, settings.DateFormat)
+if ok and dated then
+table.insert(parts, `{weekday} {date}`)
+end
+if settings.ShowClock then
+local timed, clock = pcall(os.date, settings.ClockFormat)
+if timed then
+table.insert(parts, clock)
+end
+end
+return table.concat(parts, " · ")
+end
+local function keyLine(window)
+local tier = window:GetTier()
+if window.access.Keyless then
+return tier
+end
+local left = window:GetKeyExpiry()
+if left then
+return Strings.get("{tier} key, {time} left", { tier = tier, time = Env.duration(left) })
+end
+return Strings.get("{tier} key", { tier = tier })
+end
+local function identity(window, section)
+local row = Row.new(section, {}, { bare = true })
+local strip = Create.new("Frame", {
+Name = "Identity",
+Size = UDim2.new(1, 0, 0, 60),
+Parent = row.content,
+})
+Create.list(strip, "Horizontal", 14, { VerticalAlignment = Enum.VerticalAlignment.Center })
+local holder = Create.new("Frame", { Name = "AvatarRing", Size = UDim2.fromOffset(56, 56), Parent = strip })
+local words = Create.new("Frame", { Name = "Words", Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 1, Parent = strip }, {
+Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
+})
+Create.list(words, "Vertical", 2, { VerticalAlignment = Enum.VerticalAlignment.Center })
+local function line(order, size, weight, role)
+return Create.new("TextLabel", {
+Size = UDim2.new(1, 0, 0, size + 4),
+TextSize = size,
+Weight = weight,
+TextTruncate = Enum.TextTruncate.AtEnd,
+LayoutOrder = order,
+Theme = { TextColor3 = role },
+Parent = words,
+})
+end
+local greeting = line(1, 18, "bold", "text")
+local who = line(2, 13, "regular", "textMuted")
+local when = line(3, 13, "regular", "textMuted")
+Create.corner(-1, holder)
+Create.new("UIStroke", { Thickness = 2, Theme = { Color = "accent" }, Parent = holder })
+local face, faceScope
+local view = {}
+function view.refresh()
+local settings = window.profile
+local _, username = Profile.names(settings)
+who.Text = if settings.Anonymous or not settings.ShowUsername then keyLine(window) else `{username} · {keyLine(window)}`
+when.Text = dateLine(settings)
+end
+function view.redraw()
+local settings = window.profile
+local name = Profile.names(settings)
+greeting.Text = if settings.Anonymous then Strings.get("Welcome") else Strings.get("Welcome, {name}", { name = name })
+if faceScope then
+row.scope:release(faceScope)
+end
+faceScope = row.scope:child()
+local picture = table.clone(settings)
+if picture.Avatar ~= "None" then
+picture.Avatar = "Viewport"
+end
+face = Profile.avatar(window, faceScope, holder, 46, picture)
+face.AnchorPoint = Vector2.new(0.5, 0.5)
+face.Position = UDim2.fromScale(0.5, 0.5)
+faceScope:add(face)
+view.refresh()
+end
+view.redraw()
+row.scope:connect(Players.LocalPlayer.CharacterAdded, function()
+task.delay(1, function()
+if not row.scope.cleaned then
+view.redraw()
+end
+end)
+end)
+return view
+end
+local function gameRow(window, section)
+local universe = game.GameId
+local card = section:Paragraph({
+Title = Strings.get("Place {id}", { id = game.PlaceId }),
+Content = "",
+Image = if universe and universe > 0 then `rbxthumb://type=GameIcon&id={universe}&w=150&h=150` else "gamepad-2",
+ImageSize = 40,
+})
+task.spawn(function()
+local ok, product = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, game.PlaceId)
+if ok and type(product) == "table" and type(product.Name) == "string" and not card.scope.cleaned then
+card:SetTitle(product.Name)
+end
+end)
+return card
+end
+local function problem(window, title, reason)
+window:Notify({ Title = title, Content = tostring(reason), Kind = "danger" })
+end
+local function rejoin(window)
+local ok, reason = pcall(function()
+if #Players:GetPlayers() <= 1 or game.JobId == "" then
+TeleportService:Teleport(game.PlaceId, Players.LocalPlayer)
+else
+TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Players.LocalPlayer)
+end
+end)
+if not ok then
+problem(window, Strings.get("Couldn't rejoin"), reason)
+end
+end
+local function hop(window)
+local ok, body = Env.http({ Url = string.format(SERVER_LIST, game.PlaceId) })
+if not ok then
+problem(window, Strings.get("Couldn't hop servers"), body)
+return
+end
+local decoded, list = Env.decode(body)
+local open = {}
+if decoded and type(list) == "table" and type(list.data) == "table" then
+for _, server in list.data do
+if type(server) == "table" and type(server.id) == "string" and server.id ~= game.JobId and (tonumber(server.playing) or 0) < (tonumber(server.maxPlayers) or 0) then
+table.insert(open, server.id)
+end
+end
+end
+if #open == 0 then
+problem(window, Strings.get("Couldn't hop servers"), Strings.get("No other server has room"))
+return
+end
+local moved, reason = pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, open[math.random(#open)], Players.LocalPlayer)
+if not moved then
+problem(window, Strings.get("Couldn't hop servers"), reason)
+end
+end
+local function copyJoin(window)
+local code = `game:GetService("TeleportService"):TeleportToPlaceInstance({game.PlaceId}, "{game.JobId}", game:GetService("Players").LocalPlayer)`
+if Env.copy(code) then
+window:Notify({ Title = Strings.get("Join code copied"), Kind = "success" })
+else
+problem(window, Strings.get("Couldn't copy"), Strings.get("This executor has no clipboard"))
+end
+end
+local function actions(window, section, options)
+local buttons = {}
+if options.Rejoin ~= false then
+table.insert(buttons, { Title = Strings.get("Rejoin"), Icon = "refresh-cw", Variant = "Outline", Confirm = true, Callback = function()
+rejoin(window)
+end })
+end
+if options.ServerHop ~= false then
+table.insert(buttons, { Title = Strings.get("Server hop"), Icon = "users", Variant = "Outline", Confirm = true, Callback = function()
+hop(window)
+end })
+end
+if options.CopyJoin ~= false and Env.setclipboard then
+table.insert(buttons, { Title = Strings.get("Copy join"), Icon = "copy", Variant = "Outline", Callback = function()
+copyJoin(window)
+end })
+end
+if #buttons == 0 then
+return
+end
+section:Buttons({ Buttons = buttons, Equal = true })
+section.scope:connect(TeleportService.TeleportInitFailed, function(player, _, message)
+if player == Players.LocalPlayer then
+problem(window, Strings.get("Couldn't teleport"), message)
+end
+end)
+end
+local function links(window, section, options)
+local buttons = {}
+local log = window.updateLog
+local newest = log and log.updates[1]
+if options.Updates ~= false and newest and newest.Version then
+table.insert(buttons, { Title = Strings.get("What's new in {version}", { version = newest.Version }), Icon = "sparkles", Variant = "Outline", Callback = function()
+window:SelectTab(log.tab)
+end })
+end
+local invite = DiscordButton.settings(options.Discord)
+if invite then
+table.insert(buttons, { Title = invite.Label or Strings.get("Join the Discord"), Icon = invite.Icon or DiscordButton.LOGO, Color = DiscordButton.COLOR, Callback = function()
+DiscordButton.notify(window, DiscordButton.open(invite.Link), invite.Link)
+end })
+end
+if #buttons > 0 then
+section:Buttons({ Buttons = buttons, Equal = true })
+end
+end
+local function playerLine()
+return Strings.get("{count}/{max} players", { count = #Players:GetPlayers(), max = Players.MaxPlayers })
+end
+function Home.build(window, options)
+local tab = window:Tab({ Title = options.Title or Strings.get("Home"), Icon = options.Icon or "house" })
+table.remove(window.tabs, table.find(window.tabs, tab))
+table.insert(window.tabs, 1, tab)
+window:buildNav()
+window:SelectTab(tab)
+local section = tab:Section({ Style = "Flat" })
+local who = if options.Identity ~= false then identity(window, section) else nil
+if who and options.Game ~= false then
+section:Divider()
+end
+local card = if options.Game ~= false then gameRow(window, section) else nil
+if card and options.Server ~= false then
+card:Set(playerLine())
+end
+actions(window, section, options)
+local figures
+if options.Performance ~= false then
+section:Divider()
+figures = section:Stats({
+Style = "Plain",
+Columns = 3,
+Items = {
+{ Title = "FPS", Value = "-", Key = "fps" },
+{ Title = "Ping", Value = "-", Unit = "ms", Key = "ping" },
+{ Title = Strings.get("Session"), Value = "-", Key = "session" },
+},
+})
+end
+task.defer(function()
+if not section.scope.cleaned then
+links(window, section, options)
+end
+end)
+local frames, since = 0, os.clock()
+if figures then
+section.scope:connect(RunService.Heartbeat, function()
+frames += 1
+end)
+end
+local function refresh()
+if who then
+who.refresh()
+end
+if card and options.Server ~= false then
+card:Set(playerLine())
+end
+if figures then
+local now = os.clock()
+figures:Set("fps", math.floor(frames / math.max(now - since, 0.001) + 0.5))
+frames, since = 0, now
+local ok, ping = pcall(Players.LocalPlayer.GetNetworkPing, Players.LocalPlayer)
+figures:Set("ping", if ok then math.floor(ping * 1000 + 0.5) else "-")
+figures:Set("session", Env.duration(workspace.DistributedGameTime))
+end
+end
+task.spawn(function()
+while not section.scope.cleaned do
+task.wait(REFRESH_SECONDS)
+if not section.scope.cleaned and window.Visible and window.selected == tab then
+refresh()
+end
+end
+end)
+window.home = {
+tab = tab,
+figures = figures,
+redraw = function()
+if who then
+who.redraw()
+end
+end,
+}
+return tab
+end
+return Home
 end
 modules["Components/Hud"] = function()
 local Players = game:GetService("Players")
@@ -4308,8 +4614,8 @@ camera.Parent = view
 view.CurrentCamera = camera
 return true
 end
-local function avatar(window, scope, parent, size)
-local settings = window.profile
+local function avatar(window, scope, parent, size, override)
+local settings = override or window.profile
 local holder = Create.new("Frame", {
 Name = "Avatar",
 Size = UDim2.fromOffset(size, size),
@@ -4341,6 +4647,7 @@ end
 end)
 return holder
 end
+Profile.avatar = avatar
 local function line(parent, text, order, size, weight, role)
 return Create.new("TextLabel", {
 Size = UDim2.new(1, 0, 0, size + 3),
@@ -4421,13 +4728,7 @@ end
 local meta = line(text, Profile.meta(settings), 2, 12, "regular", "textMuted")
 if discord then
 DiscordButton.new(scope, tierLine, { Link = discord.Link, Icon = discord.Icon, Size = 24, LayoutOrder = 3 }, function(how, link)
-window:Notify({
-Title = if how == "opened" then Strings.get("Opened in Discord") elseif how == "copied" then Strings.get("Discord invite copied") else Strings.get("Discord invite"),
-Content = if how == "opened" then Strings.get("Accept the invite in the Discord app.") elseif how == "copied" then Strings.get("Paste it into your browser to join.") else link,
-Kind = if how then "success" else "info",
-Style = "Compact",
-Duration = if how then 3 else 8,
-})
+DiscordButton.notify(window, how, link)
 end)
 end
 local expiry
@@ -7539,6 +7840,7 @@ local Drag = import("Core/Drag")
 local Env = import("Core/Env")
 local Hairline = import("Core/Hairline")
 local Header = import("Components/Header")
+local Home = import("Components/Home")
 local Icons = import("Core/Icons")
 local Motion = import("Core/Motion")
 local Mount = import("Core/Mount")
@@ -7913,6 +8215,14 @@ return Panels.loading(self, options)
 end
 function Window:Changelog(options)
 return Panels.changelog(self, options)
+end
+function Window:Home(options)
+if self.home then
+return self.home.tab
+end
+options = options or {}
+Schema.check("Home", options, Schema.home)
+return Home.build(self, options)
 end
 function Window:About(tab, options)
 return Panels.about(self, tab, options)
@@ -9059,6 +9369,9 @@ end
 function Window:SetAnonymous(anonymous)
 self.profile.Anonymous = anonymous == true
 self:buildNav()
+if self.home then
+self.home.redraw()
+end
 self:savePreferences()
 end
 function Window:SetProfile(settings)
@@ -9066,6 +9379,9 @@ for key, value in settings do
 self.profile[key] = value
 end
 self:buildNav()
+if self.home then
+self.home.redraw()
+end
 end
 function Window:SetSliderTooltips(enabled, style)
 self.sliderTooltips = enabled == true
@@ -11353,7 +11669,7 @@ Keybind = "Enum.KeyCode | { Default: Enum.KeyCode?, Flag: string?, Modifiers: bo
 },
 Buttons = {
 value = "string",
-options = { Buttons = "{ { Title: string, Icon: Image?, Variant: string?, Callback: Callback? } }" },
+options = { Buttons = "{ { Title: string, Icon: Image?, Variant: string?, Color: Color3?, Confirm: boolean?, Callback: Callback? } }", Equal = "boolean" },
 },
 Slider = {
 value = "number | { number }",
@@ -11608,6 +11924,19 @@ LockText = "string",
 LockHint = "string",
 Visible = "boolean",
 ShowWhen = "Condition",
+}
+Schema.home = {
+Title = "string",
+Icon = "Image",
+Identity = "boolean",
+Game = "boolean",
+Server = "boolean",
+Rejoin = "boolean",
+ServerHop = "boolean",
+CopyJoin = "boolean",
+Performance = "boolean",
+Updates = "boolean",
+Discord = "string | { [string]: any }",
 }
 Schema.section = {
 Title = "string",
@@ -13432,8 +13761,11 @@ local Effects = import("Core/Effects")
 local Env = import("Core/Env")
 local Motion = import("Core/Motion")
 local Row = import("Elements/Row")
+local Strings = import("Core/Strings")
 local Styles = import("Core/Styles")
 local Theme = import("Core/Theme")
+local CONFIRM_WINDOW = 3
+local WHITE = Color3.new(1, 1, 1)
 local Buttons = {}
 function Buttons.new(container, options)
 local row = Row.new(container, options, { bare = options.Title == nil })
@@ -13447,21 +13779,24 @@ Parent = row.content,
 })
 Create.list(holder, "Horizontal", 8, { Wraps = true })
 handle.Buttons = {}
+local inners, sized = {}, {}
 for index, spec in options.Buttons or {} do
 local look = Styles.get("Button", spec.Variant or spec.Style)
 if not look or look.row then
 look = Styles.get("Button", if index == 1 then "Filled" else "Outline")
 end
+local brand = if typeof(spec.Color) == "Color3" then spec.Color else nil
 local button = Create.new("TextButton", {
 Name = "Button",
 Size = UDim2.fromOffset(0, 36),
 LayoutOrder = index,
-BackgroundTransparency = look.fillTransparency or 0,
-Theme = { BackgroundColor3 = look.fill },
+BackgroundColor3 = brand,
+BackgroundTransparency = if brand then 0 else look.fillTransparency or 0,
+Theme = if brand then nil else { BackgroundColor3 = look.fill },
 Parent = holder,
 }, { Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Grow }) })
 Create.corner(8, button)
-if look.stroke then
+if look.stroke and not brand then
 Create.stroke(look.stroke, button)
 end
 local inner = Create.new("Frame", {
@@ -13475,9 +13810,13 @@ Parent = button,
 })
 Create.list(inner, "Horizontal", 6)
 if spec.Icon then
-Create.icon(spec.Icon, 15, look.text, inner)
+local picture = Create.icon(spec.Icon, if brand then 18 else 15, look.text, inner)
+if brand then
+Theme.unbind(picture, "ImageColor3")
+picture.ImageColor3 = WHITE
 end
-Create.new("TextLabel", {
+end
+local words = Create.new("TextLabel", {
 Name = "Label",
 Size = UDim2.fromScale(0, 1),
 AutomaticSize = Enum.AutomaticSize.X,
@@ -13488,12 +13827,31 @@ LayoutOrder = 1,
 Theme = { TextColor3 = look.text },
 Parent = inner,
 })
+if brand then
+Theme.unbind(words, "TextColor3")
+words.TextColor3 = WHITE
+end
+inners[index], sized[index] = inner, button
 local function fit()
-button.Size = UDim2.fromOffset(inner.AbsoluteSize.X + 28, 36)
+local widest = inner.AbsoluteSize.X
+if options.Equal then
+for _, other in inners do
+widest = math.max(widest, other.AbsoluteSize.X)
+end
+end
+for at, other in sized do
+if options.Equal or at == index then
+other.Size = UDim2.fromOffset((if options.Equal then widest else inner.AbsoluteSize.X) + 28, 36)
+end
+end
 end
 scope:connect(inner:GetPropertyChangedSignal("AbsoluteSize"), fit)
 fit()
 local function paint(hovered)
+if brand then
+Motion.tween(button, "fast", { BackgroundColor3 = if hovered then brand:Lerp(WHITE, 0.14) else brand })
+return
+end
 local role = if hovered then look.hover else look.fill
 Theme.bind(button, "BackgroundColor3", role, true)
 Motion.tween(button, "fast", {
@@ -13507,7 +13865,24 @@ end)
 scope:connect(button.MouseLeave, function()
 paint(false)
 end)
+local words, armed = inner:FindFirstChild("Label"), 0
+local function disarm()
+armed = 0
+words.Text = tostring(spec.Title or "")
+end
 scope:connect(button.Activated, function()
+if spec.Confirm and armed == 0 then
+armed = os.clock()
+local mine = armed
+words.Text = Strings.get("Press again to confirm")
+task.delay(CONFIRM_WINDOW, function()
+if armed == mine and not scope.cleaned then
+disarm()
+end
+end)
+return
+end
+disarm()
 handle.Changed:Fire(spec.Title)
 Env.call(tostring(spec.Title), spec.Callback)
 end)
@@ -21070,6 +21445,23 @@ return {
 ["What this executor can run"] = "Ce que cet executor peut lancer",
 ["Callbacks that failed this session"] = "Callbacks en échec cette session",
 ["{count} this session"] = "{count} cette session",
+["{tier} key, {time} left"] = "Clé {tier}, {time} restantes",
+["{tier} key"] = "Clé {tier}",
+["Welcome"] = "Bienvenue",
+["Welcome, {name}"] = "Bienvenue, {name}",
+["Place {id}"] = "Lieu {id}",
+["Couldn't rejoin"] = "Reconnexion impossible",
+["Couldn't hop servers"] = "Changement de serveur impossible",
+["No other server has room"] = "Aucun autre serveur n'a de place",
+["Join code copied"] = "Code de connexion copié",
+["Couldn't copy"] = "Copie impossible",
+["This executor has no clipboard"] = "Cet executor n'a pas de presse-papiers",
+["Rejoin"] = "Rejoindre à nouveau",
+["Server hop"] = "Changer de serveur",
+["Copy join"] = "Copier l'accès",
+["Couldn't teleport"] = "Téléportation impossible",
+["{count}/{max} players"] = "{count}/{max} joueurs",
+["Home"] = "Accueil",
 }
 end
 modules["Locales/German"] = function()
@@ -21364,6 +21756,23 @@ return {
 ["What this executor can run"] = "Was dieser Executor ausführen kann",
 ["Callbacks that failed this session"] = "Fehlgeschlagene Callbacks dieser Sitzung",
 ["{count} this session"] = "{count} in dieser Sitzung",
+["{tier} key, {time} left"] = "{tier}-Schlüssel, noch {time}",
+["{tier} key"] = "{tier}-Schlüssel",
+["Welcome"] = "Willkommen",
+["Welcome, {name}"] = "Willkommen, {name}",
+["Place {id}"] = "Ort {id}",
+["Couldn't rejoin"] = "Neu beitreten nicht möglich",
+["Couldn't hop servers"] = "Serverwechsel nicht möglich",
+["No other server has room"] = "Kein anderer Server hat Platz",
+["Join code copied"] = "Beitrittscode kopiert",
+["Couldn't copy"] = "Kopieren nicht möglich",
+["This executor has no clipboard"] = "Dieser Executor hat keine Zwischenablage",
+["Rejoin"] = "Neu beitreten",
+["Server hop"] = "Server wechseln",
+["Copy join"] = "Beitritt kopieren",
+["Couldn't teleport"] = "Teleport nicht möglich",
+["{count}/{max} players"] = "{count}/{max} Spieler",
+["Home"] = "Start",
 }
 end
 modules["Locales/Indonesian"] = function()
@@ -21658,6 +22067,23 @@ return {
 ["What this executor can run"] = "Apa yang bisa dijalankan executor ini",
 ["Callbacks that failed this session"] = "Callback yang gagal sesi ini",
 ["{count} this session"] = "{count} sesi ini",
+["{tier} key, {time} left"] = "Key {tier}, sisa {time}",
+["{tier} key"] = "Key {tier}",
+["Welcome"] = "Selamat datang",
+["Welcome, {name}"] = "Selamat datang, {name}",
+["Place {id}"] = "Tempat {id}",
+["Couldn't rejoin"] = "Tidak bisa masuk lagi",
+["Couldn't hop servers"] = "Tidak bisa pindah server",
+["No other server has room"] = "Tidak ada server lain yang kosong",
+["Join code copied"] = "Kode gabung disalin",
+["Couldn't copy"] = "Tidak bisa menyalin",
+["This executor has no clipboard"] = "Executor ini tidak punya papan klip",
+["Rejoin"] = "Masuk lagi",
+["Server hop"] = "Pindah server",
+["Copy join"] = "Salin gabung",
+["Couldn't teleport"] = "Tidak bisa teleportasi",
+["{count}/{max} players"] = "{count}/{max} pemain",
+["Home"] = "Beranda",
 }
 end
 modules["Locales/Locales"] = function()
@@ -22004,6 +22430,23 @@ return {
 ["What this executor can run"] = "O que este executor consegue rodar",
 ["Callbacks that failed this session"] = "Callbacks que falharam nesta sessão",
 ["{count} this session"] = "{count} nesta sessão",
+["{tier} key, {time} left"] = "Chave {tier}, faltam {time}",
+["{tier} key"] = "Chave {tier}",
+["Welcome"] = "Boas-vindas",
+["Welcome, {name}"] = "Olá, {name}",
+["Place {id}"] = "Lugar {id}",
+["Couldn't rejoin"] = "Não foi possível reentrar",
+["Couldn't hop servers"] = "Não foi possível trocar de servidor",
+["No other server has room"] = "Nenhum outro servidor tem vaga",
+["Join code copied"] = "Código de entrada copiado",
+["Couldn't copy"] = "Não foi possível copiar",
+["This executor has no clipboard"] = "Este executor não tem área de transferência",
+["Rejoin"] = "Reentrar",
+["Server hop"] = "Trocar servidor",
+["Copy join"] = "Copiar entrada",
+["Couldn't teleport"] = "Não foi possível teleportar",
+["{count}/{max} players"] = "{count}/{max} jogadores",
+["Home"] = "Início",
 }
 end
 modules["Locales/Russian"] = function()
@@ -22298,6 +22741,23 @@ return {
 ["What this executor can run"] = "Что умеет этот экзекутор",
 ["Callbacks that failed this session"] = "Сбойные колбэки за сессию",
 ["{count} this session"] = "{count} за сессию",
+["{tier} key, {time} left"] = "Ключ {tier}, осталось {time}",
+["{tier} key"] = "Ключ {tier}",
+["Welcome"] = "Добро пожаловать",
+["Welcome, {name}"] = "Привет, {name}",
+["Place {id}"] = "Плейс {id}",
+["Couldn't rejoin"] = "Не удалось перезайти",
+["Couldn't hop servers"] = "Не удалось сменить сервер",
+["No other server has room"] = "На других серверах нет мест",
+["Join code copied"] = "Код входа скопирован",
+["Couldn't copy"] = "Не удалось скопировать",
+["This executor has no clipboard"] = "В этом executor нет буфера обмена",
+["Rejoin"] = "Перезайти",
+["Server hop"] = "Другой сервер",
+["Copy join"] = "Копировать вход",
+["Couldn't teleport"] = "Не удалось телепортироваться",
+["{count}/{max} players"] = "Игроков: {count}/{max}",
+["Home"] = "Главная",
 }
 end
 modules["Locales/Spanish"] = function()
@@ -22592,6 +23052,23 @@ return {
 ["What this executor can run"] = "Lo que este executor puede ejecutar",
 ["Callbacks that failed this session"] = "Callbacks que fallaron en esta sesión",
 ["{count} this session"] = "{count} en esta sesión",
+["{tier} key, {time} left"] = "Clave {tier}, quedan {time}",
+["{tier} key"] = "Clave {tier}",
+["Welcome"] = "Te damos la bienvenida",
+["Welcome, {name}"] = "Hola, {name}",
+["Place {id}"] = "Lugar {id}",
+["Couldn't rejoin"] = "No se pudo volver a entrar",
+["Couldn't hop servers"] = "No se pudo cambiar de servidor",
+["No other server has room"] = "Ningún otro servidor tiene sitio",
+["Join code copied"] = "Código de acceso copiado",
+["Couldn't copy"] = "No se pudo copiar",
+["This executor has no clipboard"] = "Este executor no tiene portapapeles",
+["Rejoin"] = "Volver a entrar",
+["Server hop"] = "Cambiar servidor",
+["Copy join"] = "Copiar acceso",
+["Couldn't teleport"] = "No se pudo teletransportar",
+["{count}/{max} players"] = "{count}/{max} jugadores",
+["Home"] = "Inicio",
 }
 end
 modules["Locales/Turkish"] = function()
@@ -22886,6 +23363,23 @@ return {
 ["What this executor can run"] = "Bu executor neleri çalıştırabilir",
 ["Callbacks that failed this session"] = "Bu oturumda başarısız callbackler",
 ["{count} this session"] = "Bu oturumda {count}",
+["{tier} key, {time} left"] = "{tier} anahtarı, {time} kaldı",
+["{tier} key"] = "{tier} anahtarı",
+["Welcome"] = "Hoş geldin",
+["Welcome, {name}"] = "Hoş geldin, {name}",
+["Place {id}"] = "Yer {id}",
+["Couldn't rejoin"] = "Yeniden katılınamadı",
+["Couldn't hop servers"] = "Sunucu değiştirilemedi",
+["No other server has room"] = "Başka sunucuda yer yok",
+["Join code copied"] = "Katılma kodu kopyalandı",
+["Couldn't copy"] = "Kopyalanamadı",
+["This executor has no clipboard"] = "Bu executor'da pano yok",
+["Rejoin"] = "Yeniden katıl",
+["Server hop"] = "Sunucu değiştir",
+["Copy join"] = "Katılımı kopyala",
+["Couldn't teleport"] = "Işınlanılamadı",
+["{count}/{max} players"] = "{count}/{max} oyuncu",
+["Home"] = "Ana sayfa",
 }
 end
 modules["Locales/Vietnamese"] = function()
@@ -23180,6 +23674,23 @@ return {
 ["What this executor can run"] = "Những gì executor này chạy được",
 ["Callbacks that failed this session"] = "Callback bị lỗi trong phiên này",
 ["{count} this session"] = "{count} trong phiên này",
+["{tier} key, {time} left"] = "Key {tier}, còn {time}",
+["{tier} key"] = "Key {tier}",
+["Welcome"] = "Chào mừng",
+["Welcome, {name}"] = "Chào mừng, {name}",
+["Place {id}"] = "Địa điểm {id}",
+["Couldn't rejoin"] = "Không vào lại được",
+["Couldn't hop servers"] = "Không đổi được máy chủ",
+["No other server has room"] = "Không máy chủ nào khác còn chỗ",
+["Join code copied"] = "Đã sao chép mã tham gia",
+["Couldn't copy"] = "Không sao chép được",
+["This executor has no clipboard"] = "Executor này không có bộ nhớ tạm",
+["Rejoin"] = "Vào lại",
+["Server hop"] = "Đổi máy chủ",
+["Copy join"] = "Sao chép lối vào",
+["Couldn't teleport"] = "Không dịch chuyển được",
+["{count}/{max} players"] = "{count}/{max} người chơi",
+["Home"] = "Trang chủ",
 }
 end
 modules["Themes/Palettes"] = function()

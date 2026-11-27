@@ -104,6 +104,7 @@ line()
 
 record("TabOptions", Schema.tab, { Title = true })
 record("SectionOptions", Schema.section)
+record("HomeOptions", Schema.home)
 record("NotifyOptions", Schema.notify)
 record("WindowOptions", Schema.window)
 
@@ -177,6 +178,7 @@ for _, member in {
 	"UpdateAvailable: Signal<string, string?>,",
 	"Tab: (self: Window, options: TabOptions | string) -> Tab,",
 	"SelectTab: (self: Window, tab: Tab) -> (),",
+	"Home: (self: Window, options: HomeOptions?) -> Tab,",
 	"SettingsTab: (self: Window, options: { [string]: any }?) -> Tab,",
 	"ConfigSection: (self: Window, target: Tab | Section, options: { [string]: any }?) -> Section,",
 	"Sheet: (self: Window, options: { Title: string?, Width: number? }?) -> Elements & { Open: (any) -> (), Close: (any) -> (), IsOpen: boolean },",

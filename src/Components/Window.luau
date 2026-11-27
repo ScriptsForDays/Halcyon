@@ -15,6 +15,7 @@ local Drag = require("../Core/Drag")
 local Env = require("../Core/Env")
 local Hairline = require("../Core/Hairline")
 local Header = require("./Header")
+local Home = require("./Home")
 local Icons = require("../Core/Icons")
 local Motion = require("../Core/Motion")
 local Mount = require("../Core/Mount")
@@ -494,6 +495,17 @@ end
 -- A "What's new" card shown once per version. See Panels.changelog.
 function Window:Changelog(options)
 	return Panels.changelog(self, options)
+end
+
+-- The built-in first tab: who is playing, which game, quick actions and live
+-- figures. Returns an ordinary tab; asking again returns the same one.
+function Window:Home(options)
+	if self.home then
+		return self.home.tab
+	end
+	options = options or {}
+	Schema.check("Home", options, Schema.home)
+	return Home.build(self, options)
 end
 
 function Window:About(tab, options)
@@ -1843,6 +1855,9 @@ end
 function Window:SetAnonymous(anonymous)
 	self.profile.Anonymous = anonymous == true
 	self:buildNav()
+	if self.home then
+		self.home.redraw()
+	end
 	self:savePreferences()
 end
 
@@ -1852,6 +1867,9 @@ function Window:SetProfile(settings)
 		self.profile[key] = value
 	end
 	self:buildNav()
+	if self.home then
+		self.home.redraw()
+	end
 end
 
 -- Turns slider tooltips on or off for the whole window and, optionally,

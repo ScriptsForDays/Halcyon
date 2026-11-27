@@ -153,12 +153,13 @@ export type ButtonOptions = {
 
 export type ButtonsOptions = {
 	Badge: (string | { Text: string, Color: Color3? })?,
-	Buttons: { { Title: string, Icon: Image?, Variant: string?, Callback: Callback? } }?,
+	Buttons: { { Title: string, Icon: Image?, Variant: string?, Color: Color3?, Confirm: boolean?, Callback: Callback? } }?,
 	Callback: Callback?,
 	Description: string?,
 	Disabled: boolean?,
 	EnableWhen: Condition?,
 	Enabled: boolean?,
+	Equal: boolean?,
 	Favourite: boolean?,
 	Flag: string?,
 	Icon: Image?,
@@ -1470,6 +1471,20 @@ export type SectionOptions = {
 	Visible: boolean?,
 }
 
+export type HomeOptions = {
+	CopyJoin: boolean?,
+	Discord: (string | { [string]: any })?,
+	Game: boolean?,
+	Icon: Image?,
+	Identity: boolean?,
+	Performance: boolean?,
+	Rejoin: boolean?,
+	Server: boolean?,
+	ServerHop: boolean?,
+	Title: string?,
+	Updates: boolean?,
+}
+
 export type NotifyOptions = {
 	Actions: { { Title: string, Callback: Callback? } }?,
 	Avatar: number?,
@@ -1639,6 +1654,7 @@ export type Window = {
 	UpdateAvailable: Signal<string, string?>,
 	Tab: (self: Window, options: TabOptions | string) -> Tab,
 	SelectTab: (self: Window, tab: Tab) -> (),
+	Home: (self: Window, options: HomeOptions?) -> Tab,
 	SettingsTab: (self: Window, options: { [string]: any }?) -> Tab,
 	ConfigSection: (self: Window, target: Tab | Section, options: { [string]: any }?) -> Section,
 	Sheet: (self: Window, options: { Title: string?, Width: number? }?) -> Elements & { Open: (any) -> (), Close: (any) -> (), IsOpen: boolean },

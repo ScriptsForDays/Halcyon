@@ -68,7 +68,7 @@ Schema.elements = {
 	},
 	Buttons = {
 		value = "string",
-		options = { Buttons = "{ { Title: string, Icon: Image?, Variant: string?, Callback: Callback? } }" },
+		options = { Buttons = "{ { Title: string, Icon: Image?, Variant: string?, Color: Color3?, Confirm: boolean?, Callback: Callback? } }", Equal = "boolean" },
 	},
 	Slider = {
 		value = "number | { number }",
@@ -327,6 +327,21 @@ Schema.tab = {
 	LockHint = "string",
 	Visible = "boolean",
 	ShowWhen = "Condition",
+}
+
+-- Window:Home(options). Every block takes false.
+Schema.home = {
+	Title = "string",
+	Icon = "Image",
+	Identity = "boolean",
+	Game = "boolean",
+	Server = "boolean",
+	Rejoin = "boolean",
+	ServerHop = "boolean",
+	CopyJoin = "boolean",
+	Performance = "boolean",
+	Updates = "boolean",
+	Discord = "string | { [string]: any }",
 }
 
 Schema.section = {

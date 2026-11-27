@@ -166,6 +166,25 @@ local function audit(report, built, width)
 	end
 end
 
+-- The Home tab draws its own rows, so it is checked as a whole page.
+local function auditHome(report, window, tab, width)
+	window:SelectTab(tab)
+	task.wait(0.6)
+	local page = tab.page
+	local right = page.AbsolutePosition.X + page.AbsoluteSize.X
+	for _, child in page:GetDescendants() do
+		if child:IsA("GuiObject") and visibleWithin(child, page) and shownText(child) then
+			if not child.TextFits and child.TextTruncate == Enum.TextTruncate.None then
+				report(`[{width}] Home: text cut off "{string.sub(child.Text, 1, 40)}"`)
+			end
+			local over = child.AbsolutePosition.X + child.AbsoluteSize.X - right
+			if over > 4 then
+				report(`[{width}] Home: "{string.sub(child.Text, 1, 40)}" sticks out {math.floor(over)} px`)
+			end
+		end
+	end
+end
+
 -- A lock badge hugs its words; one much wider than them is being stretched.
 local function auditLocks(report, window, built, tabs)
 	window.lockShimmer = true
@@ -226,7 +245,14 @@ return function(Halcyon)
 			table.insert(built, { handle = handle, kind = variant.kind, label = variant.label, tab = tab })
 		end)
 	end
+	local home
+	try("build Home", function()
+		home = window:Home({ Discord = "https://discord.gg/example" })
+	end)
 	task.wait(1)
+	if home then
+		auditHome(report, window, home, "wide")
+	end
 
 	local function auditEveryTab(width)
 		for _, tab in tabs do
@@ -329,6 +355,9 @@ return function(Halcyon)
 		window:layout()
 		task.wait(0.6)
 		auditEveryTab("narrow")
+		if home then
+			auditHome(report, window, home, "narrow")
+		end
 	end)
 
 	stage = "unload"

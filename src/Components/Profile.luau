@@ -99,8 +99,8 @@ local function stage(view)
 	return true
 end
 
-local function avatar(window, scope, parent, size)
-	local settings = window.profile
+local function avatar(window, scope, parent, size, override)
+	local settings = override or window.profile
 	local holder = Create.new("Frame", {
 		Name = "Avatar",
 		Size = UDim2.fromOffset(size, size),
@@ -135,6 +135,9 @@ local function avatar(window, scope, parent, size)
 	end)
 	return holder
 end
+
+-- Used by the Home tab too, which passes its own copy of the settings.
+Profile.avatar = avatar
 
 local function line(parent, text, order, size, weight, role)
 	return Create.new("TextLabel", {
@@ -226,13 +229,7 @@ function Profile.card(window, scope, parent)
 	-- button beside the tier; separate from the key prompt's.
 	if discord then
 		DiscordButton.new(scope, tierLine, { Link = discord.Link, Icon = discord.Icon, Size = 24, LayoutOrder = 3 }, function(how, link)
-			window:Notify({
-				Title = if how == "opened" then Strings.get("Opened in Discord") elseif how == "copied" then Strings.get("Discord invite copied") else Strings.get("Discord invite"),
-				Content = if how == "opened" then Strings.get("Accept the invite in the Discord app.") elseif how == "copied" then Strings.get("Paste it into your browser to join.") else link,
-				Kind = if how then "success" else "info",
-				Style = "Compact",
-				Duration = if how then 3 else 8,
-			})
+			DiscordButton.notify(window, how, link)
 		end)
 	end
 	local expiry

@@ -169,6 +169,16 @@ All optional. Defaults in brackets.
 - `Profile`: false, or table (see Profile)
 - `UpdateLog`: true, or table (see Update log)
 
+## Home
+
+`local Home = Window:Home({ Discord = "https://discord.gg/yourcode" })`
+
+A ready first tab, placed before the others and opened: avatar and greeting, game name and player count, Rejoin, Server hop and Copy join, FPS, ping and time in the server, then What's new and Discord. It returns an ordinary tab, so add sections to it. Use it instead of building a dashboard by hand.
+
+- Options, all optional: `Title`, `Icon`, and `false` for any block you don't want: `Identity`, `Game`, `Server`, `Rejoin`, `ServerHop`, `CopyJoin`, `Performance`, `Updates`; `Discord` is the invite link.
+- Rejoin and Server hop ask for a second press by themselves; don't wrap them in a dialog.
+- Mistakes: building your own welcome, FPS or rejoin rows next to Home's.
+
 ## Switches
 
 Every built-in part is an option: false leaves it out, true adds it, a table passes settings where noted. `Window:Set(name, value)` changes one while the hub runs; `Window:Get(name)` reads it.
@@ -181,6 +191,7 @@ Tabs, sections and elements take, when made: `Visible = false`, `Disabled = true
 ## Window
 
 **Methods**
+- Home: `Home(options)` -> the built-in first tab (see "Home"). Call it once, before or after your own tabs.
 - Structure: `Tab(options)`, `SelectTab(tab)`, `SettingsTab(options)`, `ConfigSection(tabOrSection, options)`, `PersonaliseSection(tab, options)`, `ThemeBuilder(tab, options)`, `About(tab, options)`
 - Visibility: `Show()`, `Hide()`, `Toggle()`, `Minimize(bool)`, `SetMinimizeStyle(name)`, `SetEnabled(bool)` (greys every row), `Lock(options)`, `Unlock()`
 - Look: `SetTabStyle(name)`, `SetScale(n)`, `SetTransparency(n)`, `SetAccent(color)`, `SetReducedMotion(bool)`, `SetPersonal(key, value)`, `SetSliderTooltips(enabled, style)`, `SetToggleOutline(enabled, color)`
@@ -328,7 +339,7 @@ Each entry: what it is for, when not to use it, options with defaults, value and
 
 ### Buttons
 - For: two to four related actions side by side (Save / Load, Accept / Decline).
-- Options: `Buttons = { { Title, Icon, Variant, Callback } }`, optional `Title` above.
+- Options: `Buttons = { { Title, Icon, Variant, Color, Confirm, Callback } }`, optional `Title` above. `Color` (a Color3) fills a brand colour with white words; `Confirm = true` makes a button ask for a second press; `Equal = true` gives every button the widest one's width.
 - Value: none. `Changed` fires with the pressed title.
 - Mistakes: more than four buttons; unrelated actions in one row.
 
