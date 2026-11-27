@@ -56,6 +56,15 @@ Stub.check(Stub.find(page, function(instance)
 	return type(instance.Text) == "string" and string.find(instance.Text, "left", 1, true) ~= nil
 end) ~= nil, "an expiring key says how long is left")
 
+-- A key system's no-key tier is not "a key".
+window.access.NoKey, window.access.ExpiresAt = true, nil
+window.home.redraw()
+Stub.check(not Stub.find(page, function(instance)
+	return type(instance.Text) == "string" and string.find(instance.Text, `{window:GetTier()} key`, 1, true) ~= nil
+end), "a tier that needs no key is named without the word key")
+window.access.NoKey = nil
+window.home.redraw()
+
 -- Discord is a full button like its neighbours: logo, words, its own blue.
 local discord = buttonNamed(page, "Join the Discord")
 Stub.check(discord ~= nil, "Home has a Join the Discord button")

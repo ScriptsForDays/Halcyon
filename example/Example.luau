@@ -37,6 +37,13 @@ local Halcyon = loadLibrary()
 -- the newest one as a What's new card.
 local UPDATES: { { [string]: any } } = {
 	{
+		Version = "2.4.1",
+		Date = "27 Nov 2026",
+		Title = "Home says it right",
+		Summary = "Home no longer reads Keyless key for the tier that needs no key.",
+		Entries = { { Kind = "Fixed", Text = "Home names the no-key tier on its own." } },
+	},
+	{
 		Version = "2.4.0",
 		Date = "27 Nov 2026",
 		Title = "A Home screen and a tighter look",
@@ -1031,7 +1038,7 @@ function start(look)
 		TopbarImage = look.TopbarImage ~= false,
 		Title = "Halcyon",
 		Subtitle = "Example hub",
-		Version = "v2.4.0",
+		Version = "v2.4.1",
 		Folder = "HalcyonExample",
 		-- Pick a language in Settings and this hub's own text follows it.
 		Translate = true,
@@ -1043,7 +1050,7 @@ function start(look)
 		TabReorder = true,
 		Notifications = { Countdown = "Edge" },
 		-- package.json on GitHub carries the newest version number.
-		UpdateCheck = { Url = "https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/package.json", Current = "2.4.0" },
+		UpdateCheck = { Url = "https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/package.json", Current = "2.4.1" },
 		Theme = "Midnight",
 		TabStyle = "Sidebar",
 		CommandPalette = true,

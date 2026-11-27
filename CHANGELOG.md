@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.1
+
+- Home no longer calls the no-key tier a key: it read "Keyless key".
+
 ## 2.4.0
 
 - `Window:Home()` adds a first tab with the player's avatar in a ring, a greeting with the time left on their key, the game, Rejoin, Server hop and Copy join, FPS, ping and time in the server, and links to the update log and Discord, with a Join the Discord button in Discord's blue. Every block can be turned off.

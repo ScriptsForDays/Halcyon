@@ -36,7 +36,8 @@ end
 
 local function keyLine(window)
 	local tier = window:GetTier()
-	if window.access.Keyless then
+	-- Keyless is a window with no key system; NoKey is a tier that asks for none.
+	if window.access.Keyless or window.access.NoKey then
 		return tier
 	end
 	local left = window:GetKeyExpiry()
