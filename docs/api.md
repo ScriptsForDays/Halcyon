@@ -461,6 +461,17 @@ Window:AddUpdate({ Version = "1.2.1", Entries = { { Kind = "Fixed", Text = "Cras
 
 Releases are ordered by version number (1.10 comes after 1.9), newest first; `Pinned = true` keeps one on top. Entry kinds are New, Improved, Fixed, Removed and Security; a plain string is New. The newest release is open, older ones are folded, and the tab carries a badge until the player opens it. Players can search and filter by kind. Looks: Timeline (default), Cards, Compact. `UpdateLog = false` builds nothing.
 
+## New in 2.4
+
+| Call or option | Does |
+|---|---|
+| `Window:Home()` | A ready first tab; see [Home](#home) |
+| `Window:Tab({ Build = ... })`, `Window:WhenBuilt(fn)` | Large tabs filled over frames |
+| `Window:LoadGame(games)` | A module per PlaceId or GameId |
+| `Confirm`, `Color`, `Equal` on Buttons | A second press, a brand fill, one width |
+
+Rows are tighter, stat tiles and picture-less banners have no box, and `Hold` buttons work again. [CHANGELOG.md](../CHANGELOG.md) lists every change.
+
 ## New in 2.3
 
 LLM.txt has every option; this is the short tour.

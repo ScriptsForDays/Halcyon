@@ -1,21 +1,21 @@
 # Changelog
 
-## Unreleased
+## 2.4.0
 
+- `Window:Home()` adds a first tab with the player's avatar in a ring, a greeting with the time left on their key, the game, Rejoin, Server hop and Copy join, FPS, ping and time in the server, and links to the update log and Discord, with a Join the Discord button in Discord's blue. Every block can be turned off.
 - `Window:Tab({ Build = function(tab) end })` builds a tab over later frames, a few rows at a time, so a large hub appears without stalling the game. The open tab builds at once, autoload and `ShowWhen` wait for it, and `Window:WhenBuilt(callback)` tells you when everything is there.
 - `Window:LoadGame(games)` runs the module for this PlaceId, then GameId, then `Default`, from a function or an `https` address.
+- Buttons in a group take `Confirm` (a second press before they run), `Color` for a brand fill and, on the group, `Equal` widths.
 - Look change: rows are the height their spacing says, 44 px by default instead of 60 (36 compact, 52 spacious; never under 44 on touch). The padding had been added on top.
 - Look change: stat tiles have no box by default (`Style = "Card"` brings it back), and a banner without a picture has no box or tint and is as tall as its words.
 - A top tab strip too narrow for its names shows each tab's icon and keeps the open tab's name.
 - A rating shows its number beside the stars.
 - No text is smaller than 12 px.
 - The round Discord button animates on touch and gamepad as well as the mouse.
-- `Window:Home()` adds a first tab with the player's avatar in a ring, a greeting with the time left on their key, the game, Rejoin, Server hop and Copy join, FPS, ping and time in the server, and links to the update log and Discord, with a Join the Discord button in Discord's blue. Every block can be turned off.
-- Buttons in a group take `Confirm` (a second press before they run), `Color` for a brand fill and, on the group, `Equal` widths.
-- A Discord press that can neither open the app nor copy now shows the invite link. The notice hid it.
 - `Hold` buttons run again. The fill passed a `TweenInfo` where a timing name was expected, Roblox threw, and the hold never finished with any input.
 - A `Hold` button can be held with gamepad A or Enter while it is selected.
 - The `Keybind` on a `Hold` button now has to be held as well. A tap used to run it at once.
+- A Discord press that can neither open the app nor copy now shows the invite link. The notice hid it.
 - Disabled and locked rows can no longer be used with Enter or gamepad A. The cover only stopped mouse and touch.
 - A whole-row `Hold` button is the height of any other row. It stretched to several times that.
 - A lock badge with a short reason fits its words. The shimmer made it at least 124 px wide.

@@ -2,7 +2,7 @@
 
 Halcyon is a Roblox UI library for script hubs, written in Luau and loaded as one file. This file is the complete public API, written so an assistant can build with it without guessing. Use only what is listed here; do not invent options, methods, looks or icon names.
 
-This file describes Halcyon 2.3.1. If your training data shows an older Halcyon, trust this file: options and methods listed here exist, and anything not listed does not.
+This file describes Halcyon 2.4.0. If your training data shows an older Halcyon, trust this file: options and methods listed here exist, and anything not listed does not.
 
 Read in this order:
 1. "Mental model" and "Rules" (short, prevent most mistakes).
@@ -13,6 +13,14 @@ Read in this order:
 While building, put `Debug = true` on CreateWindow. Halcyon then warns, once each, about option names it doesn't know (with the name it thinks you meant), misspelt looks and unknown themes. Read those warnings and fix them; remove Debug before shipping.
 
 Longer human docs: docs/api.md, docs/styles.md, docs/key-system.md, docs/themes.md, docs/icons.md. Editor types: dist/Halcyon.types.luau.
+
+## New in 2.4
+
+- `Window:Home(options)`: a ready first tab (see "Home").
+- `Window:Tab({ Build = function(tab) end })`, `Window:WhenBuilt(callback)`, `Window:LoadGame(games)` (see "Large hubs and several games").
+- Button groups: `Confirm`, `Color`, `Equal`.
+- Look changes: rows follow their spacing (44 px by default, was 60); `Stat` is `Plain` unless `Style = "Card"`; a `Banner` without `Image` has no box; a narrow top strip shows tab icons; `Rating` shows its number.
+- Fixed: `Hold` buttons run again and answer gamepad A and Enter; disabled and locked rows ignore both; the colour picker's shade square shows its hue.
 
 ## New in 2.3
 

@@ -37,6 +37,18 @@ local Halcyon = loadLibrary()
 -- the newest one as a What's new card.
 local UPDATES: { { [string]: any } } = {
 	{
+		Version = "2.4.0",
+		Date = "27 Nov 2026",
+		Title = "A Home screen and a tighter look",
+		Summary = "Window:Home() greets the player and puts the game one press away, rows are tighter, and big tabs build without stalling.",
+		Entries = {
+			{ Kind = "New", Text = "Window:Home() adds a first tab with your avatar, the game, rejoin, server hop and live figures." },
+			{ Kind = "New", Text = "Tabs given Build fill over a few frames, and Window:LoadGame runs a module for each game." },
+			{ Kind = "Improved", Text = "Rows are 44 px, stat tiles and plain banners lose their boxes, and narrow windows show tab icons." },
+			{ Kind = "Fixed", Text = "Hold buttons run again, disabled rows ignore Enter and gamepad, and the colour picker shows its hue." },
+		},
+	},
+	{
 		Version = "2.3.1",
 		Date = "21 Nov 2026",
 		Title = "Your hub in the player's language",
@@ -138,7 +150,7 @@ local function buildDashboard(hub)
 
 	local News = Dashboard:Section({ Title = "News", Icon = "flag" })
 	News:Banner({
-		Title = "Halcyon 2.3",
+		Title = "Halcyon 2.4",
 		Text = UPDATES[1].Summary,
 		Button = {
 			Title = "What's new",
@@ -742,260 +754,262 @@ end
 
 local function buildLooks(hub, look)
 	local Window = hub.window
-	local Looks = Window:Tab({ Title = "Looks", Icon = "palette", Group = "Library" })
+	-- A long tab: Build fills it over a few frames, so the hub opens at once.
+	Window:Tab({ Title = "Looks", Icon = "palette", Group = "Library", Build = function(Looks)
 
-	-- The window-wide choices, which need a rebuild to show.
-	local chosen = table.clone(look)
-	local Trial = Looks:Section({ Title = "Try a look", Icon = "palette" })
-	local function picker(title, kind, key)
-		local names = Halcyon:GetStyles(kind)
+		-- The window-wide choices, which need a rebuild to show.
+		local chosen = table.clone(look)
+		local Trial = Looks:Section({ Title = "Try a look", Icon = "palette" })
+		local function picker(title, kind, key)
+			local names = Halcyon:GetStyles(kind)
+			Trial:Dropdown({
+				Title = title,
+				Description = key,
+				Values = names,
+				-- What the window is using now, whether picked here or set by a preset.
+				Default = chosen[key] or Window.styles[kind] or names[1],
+				Callback = function(name)
+					chosen[key] = name
+				end,
+			})
+		end
+		local presets = Halcyon:GetPresets()
 		Trial:Dropdown({
-			Title = title,
-			Description = key,
-			Values = names,
-			-- What the window is using now, whether picked here or set by a preset.
-			Default = chosen[key] or Window.styles[kind] or names[1],
+			Title = "Preset",
+			Description = "Preset",
+			Values = presets,
+			Default = chosen.Preset or presets[1],
 			Callback = function(name)
-				chosen[key] = name
+				chosen.Preset = name
 			end,
 		})
-	end
-	local presets = Halcyon:GetPresets()
-	Trial:Dropdown({
-		Title = "Preset",
-		Description = "Preset",
-		Values = presets,
-		Default = chosen.Preset or presets[1],
-		Callback = function(name)
-			chosen.Preset = name
-		end,
-	})
-	picker("Window", "Window", "WindowStyle")
-	picker("Open animation", "Open", "OpenAnimation")
-	picker("Tab marker", "TabIndicator", "TabIndicator")
-	picker("Window buttons", "Controls", "TopbarControls")
-	picker("Top-bar image", "TopbarImage", "TopbarImageStyle")
-	picker("Header", "Header", "HeaderStyle")
-	for _, key in { "Logo", "Icon", "TopbarImage", "Background" } do
-		Trial:Toggle({
-			Title = if key == "TopbarImage" then "Top-bar image" elseif key == "Background" then "Moving background" else key,
-			Description = key .. " = false",
-			Default = chosen[key] ~= false,
-			Callback = function(on)
-				chosen[key] = if on then nil else false
-			end,
-		})
-	end
-	Trial:Buttons({
-		Buttons = {
-			{
-				Title = "Rebuild hub",
-				Icon = "refresh-cw",
-				Callback = function()
-					task.defer(start, chosen)
+		picker("Window", "Window", "WindowStyle")
+		picker("Open animation", "Open", "OpenAnimation")
+		picker("Tab marker", "TabIndicator", "TabIndicator")
+		picker("Window buttons", "Controls", "TopbarControls")
+		picker("Top-bar image", "TopbarImage", "TopbarImageStyle")
+		picker("Header", "Header", "HeaderStyle")
+		for _, key in { "Logo", "Icon", "TopbarImage", "Background" } do
+			Trial:Toggle({
+				Title = if key == "TopbarImage" then "Top-bar image" elseif key == "Background" then "Moving background" else key,
+				Description = key .. " = false",
+				Default = chosen[key] ~= false,
+				Callback = function(on)
+					chosen[key] = if on then nil else false
 				end,
-			},
-			{
-				Title = "Reset to default",
-				Variant = "Ghost",
-				Callback = function()
-					task.defer(start, {})
-				end,
-			},
-		},
-	})
-	local function opt(kind, name)
-		return string.format('%s = "%s"', if kind == "Button" then "Variant" else "Style", name)
-	end
-
-	local ToggleLooks = Looks:Section({ Title = "Toggles", Icon = "toggle-left", Badge = #Halcyon:GetStyles("Toggle") })
-	for _, name in Halcyon:GetStyles("Toggle") do
-		ToggleLooks:Toggle({ Title = name, Description = opt("Toggle", name), Style = name, Default = name == "Switch" })
-	end
-
-	local SliderLooks = Looks:Section({ Title = "Sliders", Icon = "sliders-horizontal", Side = "Right", Badge = #Halcyon:GetStyles("Slider") })
-	for _, name in Halcyon:GetStyles("Slider") do
-		SliderLooks:Slider({ Title = name, Description = opt("Slider", name), Style = name, Min = 0, Max = 10, Default = 6, Stacked = true })
-	end
-	SliderLooks:Slider({ Title = "Percent", Description = 'Percent = true, Display = "Text"', Min = 0, Max = 200, Default = 120, Percent = true, Display = "Text" })
-	SliderLooks:Slider({ Title = "Fraction", Description = 'Prefix = "$", Display = "Fraction"', Min = 0, Max = 50, Default = 20, Prefix = "$", Display = "Fraction" })
-
-	if not hub.pause() then
-		return
-	end
-	local ButtonLooks = Looks:Section({ Title = "Buttons", Icon = "mouse-pointer-2" })
-	for _, name in Halcyon:GetStyles("Button") do
-		ButtonLooks:Button({ Title = name, Description = if name == "Row" then opt("Button", name) else nil, Variant = name })
-	end
-	ButtonLooks:Button({ Title = "Hold to reset", Variant = "Danger", Hold = 1.2, Icon = "refresh-cw" })
-	ButtonLooks:Button({ Title = "Delete save", Variant = "Outline", Confirm = "Press again to delete", Icon = "trash-2" })
-	local fetch
-	fetch = ButtonLooks:Button({ Title = "Fetch data", Variant = "Soft", ShowDone = true, Icon = "download", Callback = function()
-		fetch:SetLoading(true, "Fetching")
-		task.wait(1.5)
-		fetch:SetLoading(false)
-	end })
-	ButtonLooks:Buttons({ Buttons = { { Title = "Accept", Icon = "check" }, { Title = "Decline", Variant = "Ghost" } } })
-
-	local InputLooks = Looks:Section({ Title = "Inputs", Icon = "text-cursor-input", Side = "Right" })
-	for _, name in Halcyon:GetStyles("Input") do
-		InputLooks:Input({ Title = name, Description = opt("Input", name), Style = name, Placeholder = "Type here", LeadingIcon = "search", Clearable = true })
-	end
-	InputLooks:Input({ Title = "Password", Description = "Password = true", Password = true, Default = "hunter2" })
-	InputLooks:Input({ Title = "Bio", Description = "MultiLine = true, Counter = true", MultiLine = true, MaxLength = 120, Counter = true, Lines = 3 })
-
-	local DropdownLooks = Looks:Section({ Title = "Dropdowns", Icon = "list" })
-	DropdownLooks:Dropdown({
-		Title = "Box",
-		Description = 'Style = "Box", rich options',
-		Values = {
-			{ Heading = "Melee" },
-			{ Text = "Sword", Icon = "sword", Description = "Close range" },
-			{ Text = "Hammer", Icon = "hammer", Description = "Slow, heavy" },
-			{ Heading = "Ranged" },
-			{ Text = "Bow", Icon = "crosshair" },
-			{ Text = "Railgun", Icon = "zap", Disabled = true },
-		},
-	})
-	DropdownLooks:Dropdown({ Title = "Minimal", Description = 'Style = "Minimal"', Style = "Minimal", Values = { "Low", "Medium", "High" } })
-	DropdownLooks:Dropdown({ Title = "Chips", Description = 'Style = "Chips", Multi = true', Style = "Chips", Multi = true, Values = { "Coins", "Gems", "Keys", "Eggs" }, Default = { "Coins", "Gems" } })
-	DropdownLooks:Dropdown({ Title = "Inline", Description = 'Style = "Inline"', Style = "Inline", Values = { "North", "South", "East", "West" } })
-	DropdownLooks:Dropdown({ Title = "Player", Description = "Players = true", Players = true, AllowNone = true, Placeholder = "Pick a player" })
-
-	local Pickers = Looks:Section({ Title = "Choices", Icon = "layout-grid", Side = "Right" })
-	Pickers:Radio({ Title = "Radio", Values = { "Safe", "Balanced", "Fast" }, Default = "Balanced" })
-	Pickers:Checklist({ Title = "Checklist", Values = { "Gold", "Gems", "Keys" }, SelectAll = true })
-	Pickers:Chips({ Title = "Chips", Values = { "PvP", "PvE", "Trading", "Events" }, Multi = true, Default = { "PvE" } })
-	Pickers:Tiles({
-		Title = "Tiles",
-		Items = {
-			{ Title = "Lobby", Icon = "house", Description = "Spawn" },
-			{ Title = "Arena", Icon = "swords", Description = "PvP" },
-			{ Title = "Shop", Icon = "shopping-cart", Description = "Buy" },
-		},
-	})
-	Pickers:Rating({ Title = "Rating", Default = 4 })
-
-	if not hub.pause() then
-		return
-	end
-	local NoticeLooks = Looks:Section({ Title = "Notices", Icon = "bell", Badge = #Halcyon:GetStyles("Notification") })
-	for _, name in Halcyon:GetStyles("Notification") do
-		local sample = NOTICE_SAMPLES[name] or { Title = name .. " notice", Kind = "info" }
-		NoticeLooks:Button({
-			Title = name,
-			Description = 'Style = "' .. name .. '"',
-			Callback = function()
-				local notice = Window:Notify({
-					Title = sample.Title,
-					Content = sample.Content,
-					Kind = sample.Kind,
-					Style = name,
-					Duration = 5,
-					Actions = if name == "Snackbar" then { { Title = "Undo" } } else nil,
-				})
-				if name == "Progress" then
-					task.spawn(function()
-						for step = 1, 10 do
-							task.wait(0.25)
-							notice.SetProgress(step / 10)
-						end
-						notice.Done("Map data loaded")
-					end)
-				end
-			end,
-		})
-	end
-	NoticeLooks:Button({ Title = "Open the command palette", Variant = "Soft", Icon = "search", Spotlight = { Title = "New", Text = "Ctrl+K jumps to any setting.", Id = "palette" }, Callback = function()
-		Window:OpenPalette()
-	end })
-
-	local Panels = Looks:Section({ Title = "Panels", Icon = "layers", Side = "Right" })
-	Panels:Button({
-		Title = "Loading screen",
-		Description = "Window:Loading()",
-		Callback = function()
-			local loader = Window:Loading({ Title = "Setting up", Text = "Finding the map" })
-			-- A real hub reports its own steps; these stand in for them.
-			for step, label in { "Finding the map", "Reading the shop", "Building the menu" } do
-				loader.SetProgress(step / 3, label)
-				task.wait(0.6)
-			end
-			loader.Done()
-		end,
-	})
-	Panels:Button({
-		Title = "What's new",
-		Description = "Window:Changelog()",
-		Callback = function()
-			Window:Changelog({
-				Force = true,
-				Entries = {
-					{ Kind = "New", Text = "Auto farm works in the Volcano." },
-					{ Kind = "Improved", Text = "Teleports wait for the map to load." },
-					{ Kind = "Fixed", Text = "Walk speed no longer resets on respawn." },
+			})
+		end
+		Trial:Buttons({
+			Buttons = {
+				{
+					Title = "Rebuild hub",
+					Icon = "refresh-cw",
+					Callback = function()
+						task.defer(start, chosen)
+					end,
 				},
-			})
-		end,
-	})
-	Panels:Button({
-		Title = "Lock screen",
-		Description = "Window:Lock()",
-		Callback = function()
-			Window:Lock({
-				Title = "Down for maintenance",
-				Text = "The game updated. The hub is being patched.",
-				Button = { Title = "Unlock", Callback = function()
-					Window:Unlock()
-				end },
-			})
-		end,
-	})
-	Panels:Button({
-		Title = "Confirm with a countdown",
-		Description = "Delay = 3",
-		Callback = function()
-			Window:Dialog({
-				Title = "Reset every setting?",
-				Content = "Your saved configs stay; only this session's choices reset.",
-				Dismissible = true,
-				Buttons = { { Title = "Cancel", Variant = "Ghost" }, { Title = "Reset", Variant = "Danger", Delay = 3 } },
-			})
-		end,
-	})
+				{
+					Title = "Reset to default",
+					Variant = "Ghost",
+					Callback = function()
+						task.defer(start, {})
+					end,
+				},
+			},
+		})
+		local function opt(kind, name)
+			return string.format('%s = "%s"', if kind == "Button" then "Variant" else "Style", name)
+		end
 
-	if not hub.pause() then
-		return
-	end
-	local Boxed = Looks:Section({ Title = "Tabs in a section", Icon = "layers", Tabs = { "Aim", "Visuals", "Idle" }, Side = "Right" })
-	Boxed:Toggle({ Title = "Silent aim" })
-	Boxed:Slider({ Title = "Field of view", Min = 10, Max = 180, Default = 90 })
-	Boxed:Tab("Visuals"):Toggle({ Title = "Player outlines" })
-	Boxed:Tab("Visuals"):ColorPicker({ Title = "Outline colour", Default = Color3.fromRGB(240, 82, 127) })
-	Boxed:Tab("Idle"):Toggle({ Title = "Anti-AFK" })
+		local ToggleLooks = Looks:Section({ Title = "Toggles", Icon = "toggle-left", Badge = #Halcyon:GetStyles("Toggle") })
+		for _, name in Halcyon:GetStyles("Toggle") do
+			ToggleLooks:Toggle({ Title = name, Description = opt("Toggle", name), Style = name, Default = name == "Switch" })
+		end
 
-	local Switched = Looks:Section({ Title = "Header switch", Icon = "power", Switch = { Default = true }, Side = "Right" })
-	local farmMode = Switched:Dropdown({ Title = "Mode", Values = { "Safe", "Fast" } })
-	Switched:Slider({ Title = "Fast speed", Min = 1, Max = 10, Default = 6 }):ShowWhen(farmMode, "Fast")
+		local SliderLooks = Looks:Section({ Title = "Sliders", Icon = "sliders-horizontal", Side = "Right", Badge = #Halcyon:GetStyles("Slider") })
+		for _, name in Halcyon:GetStyles("Slider") do
+			SliderLooks:Slider({ Title = name, Description = opt("Slider", name), Style = name, Min = 0, Max = 10, Default = 6, Stacked = true })
+		end
+		SliderLooks:Slider({ Title = "Percent", Description = 'Percent = true, Display = "Text"', Min = 0, Max = 200, Default = 120, Percent = true, Display = "Text" })
+		SliderLooks:Slider({ Title = "Fraction", Description = 'Prefix = "$", Display = "Fraction"', Min = 0, Max = 50, Default = 20, Prefix = "$", Display = "Fraction" })
 
-	local Extras = Looks:Section({ Title = "More controls", Icon = "layout-grid" })
-	Extras:Status({ Title = "Server", Status = "Online", Kind = "success", Pulse = true })
-	Extras:Countdown({ Title = "Boss spawns in", Seconds = 300, Done = "Spawned" })
-	Extras:DatePicker({ Title = "Event date", Time = true })
-	Extras:Keybind({ Title = "Dash", Default = Enum.KeyCode.Q, Style = "Keycap", ModePicker = true, Description = "Right-click to change the mode" })
-	Extras:Keybind({ Title = "Sprint", Default = Enum.KeyCode.LeftShift, Style = "Brackets" })
-	Extras:ColorPicker({ Title = "Tint", Palette = true, Default = Color3.fromRGB(91, 141, 239) })
-	Extras:Stepper({ Title = "Amount", Min = 0, Max = 99, Default = 5, Description = "Drag to change" })
-	Extras:Accordion({ Title = "Setting a look", Content = 'Give one control a Style, or set Styles = { Toggle = "Slim" } on CreateWindow to change them all.' })
-	Extras:Label({ Title = "Works best in a private server.", Style = "Info" })
-	Extras:Label({ Title = "Fast mode can get you kicked.", Style = "Warning" })
-	Extras:Label({ Title = "Connected to the key server.", Style = "Success" })
-	Extras:Paragraph({ Title = "Patch 4.2", Content = "<b>Faster</b> farming in the Mines and <i>fewer</i> disconnects.", Buttons = { { Title = "Docs" }, { Title = "Discord", Variant = "Outline" } } })
-	Extras:Table({
-		Title = "Leaderboard",
-		Columns = { "Player", { Title = "Kills", Align = "Right", Width = 0.25 }, { Title = "Level", Align = "Right", Width = 0.25 } },
-		Rows = { { "Nova", 42, 18 }, { "Kite", 17, 31 }, { "Rook", 88, 12 }, { "Ash", 5, 40 } },
-	})
+		if not hub.pause() then
+			return
+		end
+		local ButtonLooks = Looks:Section({ Title = "Buttons", Icon = "mouse-pointer-2" })
+		for _, name in Halcyon:GetStyles("Button") do
+			ButtonLooks:Button({ Title = name, Description = if name == "Row" then opt("Button", name) else nil, Variant = name })
+		end
+		ButtonLooks:Button({ Title = "Hold to reset", Variant = "Danger", Hold = 1.2, Icon = "refresh-cw" })
+		ButtonLooks:Button({ Title = "Delete save", Variant = "Outline", Confirm = "Press again to delete", Icon = "trash-2" })
+		local fetch
+		fetch = ButtonLooks:Button({ Title = "Fetch data", Variant = "Soft", ShowDone = true, Icon = "download", Callback = function()
+			fetch:SetLoading(true, "Fetching")
+			task.wait(1.5)
+			fetch:SetLoading(false)
+		end })
+		ButtonLooks:Buttons({ Buttons = { { Title = "Accept", Icon = "check" }, { Title = "Decline", Variant = "Ghost" } } })
+
+		local InputLooks = Looks:Section({ Title = "Inputs", Icon = "text-cursor-input", Side = "Right" })
+		for _, name in Halcyon:GetStyles("Input") do
+			InputLooks:Input({ Title = name, Description = opt("Input", name), Style = name, Placeholder = "Type here", LeadingIcon = "search", Clearable = true })
+		end
+		InputLooks:Input({ Title = "Password", Description = "Password = true", Password = true, Default = "hunter2" })
+		InputLooks:Input({ Title = "Bio", Description = "MultiLine = true, Counter = true", MultiLine = true, MaxLength = 120, Counter = true, Lines = 3 })
+
+		local DropdownLooks = Looks:Section({ Title = "Dropdowns", Icon = "list" })
+		DropdownLooks:Dropdown({
+			Title = "Box",
+			Description = 'Style = "Box", rich options',
+			Values = {
+				{ Heading = "Melee" },
+				{ Text = "Sword", Icon = "sword", Description = "Close range" },
+				{ Text = "Hammer", Icon = "hammer", Description = "Slow, heavy" },
+				{ Heading = "Ranged" },
+				{ Text = "Bow", Icon = "crosshair" },
+				{ Text = "Railgun", Icon = "zap", Disabled = true },
+			},
+		})
+		DropdownLooks:Dropdown({ Title = "Minimal", Description = 'Style = "Minimal"', Style = "Minimal", Values = { "Low", "Medium", "High" } })
+		DropdownLooks:Dropdown({ Title = "Chips", Description = 'Style = "Chips", Multi = true', Style = "Chips", Multi = true, Values = { "Coins", "Gems", "Keys", "Eggs" }, Default = { "Coins", "Gems" } })
+		DropdownLooks:Dropdown({ Title = "Inline", Description = 'Style = "Inline"', Style = "Inline", Values = { "North", "South", "East", "West" } })
+		DropdownLooks:Dropdown({ Title = "Player", Description = "Players = true", Players = true, AllowNone = true, Placeholder = "Pick a player" })
+
+		local Pickers = Looks:Section({ Title = "Choices", Icon = "layout-grid", Side = "Right" })
+		Pickers:Radio({ Title = "Radio", Values = { "Safe", "Balanced", "Fast" }, Default = "Balanced" })
+		Pickers:Checklist({ Title = "Checklist", Values = { "Gold", "Gems", "Keys" }, SelectAll = true })
+		Pickers:Chips({ Title = "Chips", Values = { "PvP", "PvE", "Trading", "Events" }, Multi = true, Default = { "PvE" } })
+		Pickers:Tiles({
+			Title = "Tiles",
+			Items = {
+				{ Title = "Lobby", Icon = "house", Description = "Spawn" },
+				{ Title = "Arena", Icon = "swords", Description = "PvP" },
+				{ Title = "Shop", Icon = "shopping-cart", Description = "Buy" },
+			},
+		})
+		Pickers:Rating({ Title = "Rating", Default = 4 })
+
+		if not hub.pause() then
+			return
+		end
+		local NoticeLooks = Looks:Section({ Title = "Notices", Icon = "bell", Badge = #Halcyon:GetStyles("Notification") })
+		for _, name in Halcyon:GetStyles("Notification") do
+			local sample = NOTICE_SAMPLES[name] or { Title = name .. " notice", Kind = "info" }
+			NoticeLooks:Button({
+				Title = name,
+				Description = 'Style = "' .. name .. '"',
+				Callback = function()
+					local notice = Window:Notify({
+						Title = sample.Title,
+						Content = sample.Content,
+						Kind = sample.Kind,
+						Style = name,
+						Duration = 5,
+						Actions = if name == "Snackbar" then { { Title = "Undo" } } else nil,
+					})
+					if name == "Progress" then
+						task.spawn(function()
+							for step = 1, 10 do
+								task.wait(0.25)
+								notice.SetProgress(step / 10)
+							end
+							notice.Done("Map data loaded")
+						end)
+					end
+				end,
+			})
+		end
+		NoticeLooks:Button({ Title = "Open the command palette", Variant = "Soft", Icon = "search", Spotlight = { Title = "New", Text = "Ctrl+K jumps to any setting.", Id = "palette" }, Callback = function()
+			Window:OpenPalette()
+		end })
+
+		local Panels = Looks:Section({ Title = "Panels", Icon = "layers", Side = "Right" })
+		Panels:Button({
+			Title = "Loading screen",
+			Description = "Window:Loading()",
+			Callback = function()
+				local loader = Window:Loading({ Title = "Setting up", Text = "Finding the map" })
+				-- A real hub reports its own steps; these stand in for them.
+				for step, label in { "Finding the map", "Reading the shop", "Building the menu" } do
+					loader.SetProgress(step / 3, label)
+					task.wait(0.6)
+				end
+				loader.Done()
+			end,
+		})
+		Panels:Button({
+			Title = "What's new",
+			Description = "Window:Changelog()",
+			Callback = function()
+				Window:Changelog({
+					Force = true,
+					Entries = {
+						{ Kind = "New", Text = "Auto farm works in the Volcano." },
+						{ Kind = "Improved", Text = "Teleports wait for the map to load." },
+						{ Kind = "Fixed", Text = "Walk speed no longer resets on respawn." },
+					},
+				})
+			end,
+		})
+		Panels:Button({
+			Title = "Lock screen",
+			Description = "Window:Lock()",
+			Callback = function()
+				Window:Lock({
+					Title = "Down for maintenance",
+					Text = "The game updated. The hub is being patched.",
+					Button = { Title = "Unlock", Callback = function()
+						Window:Unlock()
+					end },
+				})
+			end,
+		})
+		Panels:Button({
+			Title = "Confirm with a countdown",
+			Description = "Delay = 3",
+			Callback = function()
+				Window:Dialog({
+					Title = "Reset every setting?",
+					Content = "Your saved configs stay; only this session's choices reset.",
+					Dismissible = true,
+					Buttons = { { Title = "Cancel", Variant = "Ghost" }, { Title = "Reset", Variant = "Danger", Delay = 3 } },
+				})
+			end,
+		})
+
+		if not hub.pause() then
+			return
+		end
+		local Boxed = Looks:Section({ Title = "Tabs in a section", Icon = "layers", Tabs = { "Aim", "Visuals", "Idle" }, Side = "Right" })
+		Boxed:Toggle({ Title = "Silent aim" })
+		Boxed:Slider({ Title = "Field of view", Min = 10, Max = 180, Default = 90 })
+		Boxed:Tab("Visuals"):Toggle({ Title = "Player outlines" })
+		Boxed:Tab("Visuals"):ColorPicker({ Title = "Outline colour", Default = Color3.fromRGB(240, 82, 127) })
+		Boxed:Tab("Idle"):Toggle({ Title = "Anti-AFK" })
+
+		local Switched = Looks:Section({ Title = "Header switch", Icon = "power", Switch = { Default = true }, Side = "Right" })
+		local farmMode = Switched:Dropdown({ Title = "Mode", Values = { "Safe", "Fast" } })
+		Switched:Slider({ Title = "Fast speed", Min = 1, Max = 10, Default = 6 }):ShowWhen(farmMode, "Fast")
+
+		local Extras = Looks:Section({ Title = "More controls", Icon = "layout-grid" })
+		Extras:Status({ Title = "Server", Status = "Online", Kind = "success", Pulse = true })
+		Extras:Countdown({ Title = "Boss spawns in", Seconds = 300, Done = "Spawned" })
+		Extras:DatePicker({ Title = "Event date", Time = true })
+		Extras:Keybind({ Title = "Dash", Default = Enum.KeyCode.Q, Style = "Keycap", ModePicker = true, Description = "Right-click to change the mode" })
+		Extras:Keybind({ Title = "Sprint", Default = Enum.KeyCode.LeftShift, Style = "Brackets" })
+		Extras:ColorPicker({ Title = "Tint", Palette = true, Default = Color3.fromRGB(91, 141, 239) })
+		Extras:Stepper({ Title = "Amount", Min = 0, Max = 99, Default = 5, Description = "Drag to change" })
+		Extras:Accordion({ Title = "Setting a look", Content = 'Give one control a Style, or set Styles = { Toggle = "Slim" } on CreateWindow to change them all.' })
+		Extras:Label({ Title = "Works best in a private server.", Style = "Info" })
+		Extras:Label({ Title = "Fast mode can get you kicked.", Style = "Warning" })
+		Extras:Label({ Title = "Connected to the key server.", Style = "Success" })
+		Extras:Paragraph({ Title = "Patch 4.2", Content = "<b>Faster</b> farming in the Mines and <i>fewer</i> disconnects.", Buttons = { { Title = "Docs" }, { Title = "Discord", Variant = "Outline" } } })
+		Extras:Table({
+			Title = "Leaderboard",
+			Columns = { "Player", { Title = "Kills", Align = "Right", Width = 0.25 }, { Title = "Level", Align = "Right", Width = 0.25 } },
+			Rows = { { "Nova", 42, 18 }, { "Kite", 17, 31 }, { "Rook", 88, 12 }, { "Ash", 5, 40 } },
+		})
+	end })
 end
 
 function start(look)
@@ -1017,7 +1031,7 @@ function start(look)
 		TopbarImage = look.TopbarImage ~= false,
 		Title = "Halcyon",
 		Subtitle = "Example hub",
-		Version = "v2.3.1",
+		Version = "v2.4.0",
 		Folder = "HalcyonExample",
 		-- Pick a language in Settings and this hub's own text follows it.
 		Translate = true,
@@ -1029,7 +1043,7 @@ function start(look)
 		TabReorder = true,
 		Notifications = { Countdown = "Edge" },
 		-- package.json on GitHub carries the newest version number.
-		UpdateCheck = { Url = "https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/package.json", Current = "2.3.1" },
+		UpdateCheck = { Url = "https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/package.json", Current = "2.4.0" },
 		Theme = "Midnight",
 		TabStyle = "Sidebar",
 		CommandPalette = true,
