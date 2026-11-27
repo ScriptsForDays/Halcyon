@@ -150,7 +150,9 @@ function ColorPicker.control(row, options, onCommit)
 		end
 		local panel, session = popup.frame, popup.scope
 
-		local area = Create.new("TextButton", { Name = "Shade", Size = UDim2.new(1, 0, 0, 132), Parent = panel })
+		-- Needs a colour from the start: Create leaves an uncoloured frame
+		-- transparent, and setting the hue later would not show it.
+		local area = Create.new("TextButton", { Name = "Shade", Size = UDim2.new(1, 0, 0, 132), BackgroundColor3 = WHITE, Parent = panel })
 		Create.corner(6, area)
 		local white = Create.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, Parent = area }, {
 			Create.new("UIGradient", { Transparency = FADE_OUT }),

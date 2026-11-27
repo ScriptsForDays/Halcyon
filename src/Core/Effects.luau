@@ -48,9 +48,13 @@ local function layer(button, radius)
 	local pad = button:FindFirstChildOfClass("UIPadding")
 	local left, top = if pad then pad.PaddingLeft else UDim.new(), if pad then pad.PaddingTop else UDim.new()
 	local right, bottom = if pad then pad.PaddingRight else UDim.new(), if pad then pad.PaddingBottom else UDim.new()
+	-- Anchored at the far corner on purpose. AutomaticSize counts the part of
+	-- a scale-sized child past its anchor, measured against the grandparent,
+	-- which made a whole-row Hold button 360 px tall and stretched lock badges.
 	local group = Create.new("CanvasGroup", {
 		Name = "Effects",
-		Position = UDim2.new(-left.Scale, -left.Offset, -top.Scale, -top.Offset),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1 + right.Scale, right.Offset, 1 + bottom.Scale, bottom.Offset),
 		Size = UDim2.new(1 + left.Scale + right.Scale, left.Offset + right.Offset, 1 + top.Scale + bottom.Scale, top.Offset + bottom.Offset),
 		ZIndex = 2,
 		Parent = button,

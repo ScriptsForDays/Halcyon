@@ -100,6 +100,10 @@ holdTarget.InputBegan:Fire(press)
 Stub.equal(fill.Size.X.Scale, 1, "the fill runs across while held")
 holdTarget.InputEnded:Fire(press)
 Stub.equal(fill.Size.X.Scale, 0, "and empties on release")
+-- Roblox grows an auto-sized parent around a scale-sized layer unless the
+-- layer is anchored at its far corner; tools/studio-sweep.luau sees the size.
+local fillLayer = fill.Parent
+Stub.equal(`{fillLayer.AnchorPoint.X},{fillLayer.AnchorPoint.Y}`, "1,1", "the effect layer is anchored so it cannot stretch its row")
 
 local GuiService = game:GetService("GuiService")
 local function selectKey(keyCode, ended)
@@ -360,6 +364,11 @@ Stub.equal(key:GetMode(), "Hold", "an unknown mode is ignored")
 local paint = section:ColorPicker({ Title = "Tint", Palette = true })
 paint:Set(Color3.new(1, 0, 0))
 Stub.check(library.recentColors ~= nil and library.recentColors[1]:ToHex() == "ff0000", "a picked colour is remembered for the Recent row")
+Stub.click(find(paint.Frame, "Swatch"))
+local shade = find(library.popup.frame, "Shade")
+Stub.equal(shade.BackgroundTransparency, 0, "the shade square is filled, so its hue shows")
+Stub.equal(shade.BackgroundColor3:ToHex(), "ff0000", "and it carries the picked hue")
+Stub.click(find(paint.Frame, "Swatch"))
 
 -- Section-wide checks that every new kind is searchable and unloads.
 window:Search("lagging")

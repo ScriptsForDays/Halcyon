@@ -6,6 +6,9 @@
 - A `Hold` button can be held with gamepad A or Enter while it is selected.
 - The `Keybind` on a `Hold` button now has to be held as well. A tap used to run it at once.
 - Disabled and locked rows can no longer be used with Enter or gamepad A. The cover only stopped mouse and touch.
+- A whole-row `Hold` button is the height of any other row. It stretched to several times that.
+- A lock badge with a short reason fits its words. The shimmer made it at least 124 px wide.
+- The colour picker's shade square shows its hue again. It was drawn in greys only.
 
 ## 2.3.1
 
