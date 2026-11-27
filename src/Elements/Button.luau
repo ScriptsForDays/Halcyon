@@ -8,6 +8,9 @@
 -- Confirm (true or the wording of a second press that confirms), ShowDone
 -- (a brief tick, or a cross if the Callback failed).
 
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+
 local Create = require("../Core/Create")
 local Effects = require("../Core/Effects")
 local Icons = require("../Core/Icons")
@@ -20,6 +23,12 @@ local Keybind = require("./Keybind")
 
 local CONFIRM_WINDOW = 3
 local FLASH = 1.2
+-- The presses that activate a selected button without a pointer.
+local SELECT_KEYS = {
+	[Enum.KeyCode.ButtonA] = true,
+	[Enum.KeyCode.Return] = true,
+	[Enum.KeyCode.KeypadEnter] = true,
+}
 
 -- fill, hover, text: theme roles. fillTransparency: for tinted looks.
 -- stroke: an outline role. gradient: the fill runs into accentHover.
@@ -33,6 +42,19 @@ Styles.register("Button", "Gradient", { fill = "accent", hover = "accentHover", 
 Styles.register("Button", "Success", { fill = "success", hover = "success", text = "onAccent" })
 
 local Button = {}
+
+-- Selection can outlive the window or tab that held it, so a gamepad press only
+-- counts while the button is on screen. A popped-out section stays on screen
+-- with the hub hidden, which is why this walks the parents.
+local function onScreen(instance)
+	while instance do
+		if (instance:IsA("GuiObject") and not instance.Visible) or (instance.ClassName == "ScreenGui" and not instance.Enabled) then
+			return false
+		end
+		instance = instance.Parent
+	end
+	return true
+end
 
 function Button.new(container, options)
 	local look = Styles.pick("Button", options.Variant or options.Style, container.window)
@@ -189,6 +211,7 @@ function Button.new(container, options)
 	end
 
 	local hold = if options.Hold == true then 1 elseif type(options.Hold) == "number" then options.Hold else nil
+	local startHold, endHold
 	if hold then
 		-- Holding fills the button; letting go early empties it again.
 		local bar = Create.new("Frame", {
@@ -198,34 +221,73 @@ function Button.new(container, options)
 			Theme = { BackgroundColor3 = if look.row then "accent" else "text" },
 			Parent = Effects.layer(target, 8),
 		})
-		local holding = 0
-		local function release()
+		-- One hold at a time, owned by whatever started it ("pointer", "select"
+		-- or "key"), so moving the mouse cannot cancel a gamepad's hold.
+		local holding, holder = 0, nil
+		local function stopHold()
 			holding += 1
+			holder = nil
 			Motion.tween(bar, "fast", { Size = UDim2.fromScale(0, 1) })
 		end
-		row.scope:connect(target.InputBegan, function(input)
-			local kind = input.UserInputType
-			if busy or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
+		startHold = function(source)
+			if holder or busy or handle:IsLocked() then
 				return
 			end
 			holding += 1
+			holder = source
 			local mine = holding
 			bar.Size = UDim2.fromScale(0, 1)
 			Motion.tween(bar, TweenInfo.new(hold, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) })
 			task.delay(hold, function()
 				if mine == holding and not row.scope.cleaned then
-					release()
-					run()
+					stopHold()
+					if not handle:IsLocked() and (source ~= "select" or onScreen(target)) then
+						run()
+					end
 				end
 			end)
-		end)
-		row.scope:connect(target.InputEnded, function(input)
+		end
+		endHold = function(source)
+			if holder == source then
+				stopHold()
+			end
+		end
+
+		local function isPointer(input)
 			local kind = input.UserInputType
-			if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
-				release()
+			return kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch
+		end
+		row.scope:connect(target.InputBegan, function(input)
+			if isPointer(input) then
+				startHold("pointer")
 			end
 		end)
-		row.scope:connect(target.MouseLeave, release)
+		row.scope:connect(target.InputEnded, function(input)
+			if isPointer(input) then
+				endHold("pointer")
+			end
+		end)
+		row.scope:connect(target.MouseLeave, function()
+			endHold("pointer")
+		end)
+
+		-- Gamepad and keyboard act on the selected button. Studio reports Enter on
+		-- it as already processed, so that flag is not checked.
+		row.scope:connect(UserInputService.InputBegan, function(input)
+			if SELECT_KEYS[input.KeyCode] and GuiService.SelectedObject == target and onScreen(target) then
+				startHold("select")
+			end
+		end)
+		row.scope:connect(UserInputService.InputEnded, function(input)
+			if SELECT_KEYS[input.KeyCode] then
+				endHold("select")
+			end
+		end)
+		row.scope:connect(GuiService:GetPropertyChangedSignal("SelectedObject"), function()
+			if GuiService.SelectedObject ~= target then
+				endHold("select")
+			end
+		end)
 	else
 		row.scope:connect(target.Activated, activate)
 	end
@@ -276,7 +338,7 @@ function Button.new(container, options)
 	end
 
 	-- Keybind = Enum.KeyCode.X or { Default, Flag, Modifiers }: a key chip on
-	-- the row; the key presses the button.
+	-- the row; the key presses the button, or holds it when Hold is set.
 	if options.Keybind then
 		local settings = if typeof(options.Keybind) == "EnumItem" then { Default = options.Keybind } else options.Keybind
 		local problem = row.window:checkFlag(settings.Flag)
@@ -285,7 +347,13 @@ function Button.new(container, options)
 			error(problem, 4)
 		end
 		handle.Keybind = Keybind.control(row, { Default = settings.Default, Mode = "Press", Modifiers = settings.Modifiers }, function(pressed)
-			if pressed then
+			if hold then
+				if pressed then
+					startHold("key")
+				else
+					endHold("key")
+				end
+			elseif pressed then
 				activate()
 			end
 		end)

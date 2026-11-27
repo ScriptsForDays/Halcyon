@@ -245,7 +245,7 @@ Every element is created on a tab or section and returns a handle.
 
 | Element | Options | Value |
 |---|---|---|
-| `Button` | `Variant` (a Button look; without it the whole row is the button), `Icon`, `Effect`, `TrailingIcon`, `Hold` (seconds to hold), `Confirm` (true or the wording of a confirming second press), `ShowDone` (a tick or cross after the Callback); `SetLoading(bool, text)`, `IsLoading()` | none; `Press()` runs it |
+| `Button` | `Variant` (a Button look; without it the whole row is the button), `Icon`, `Effect`, `TrailingIcon`, `Hold` (seconds to hold with mouse, touch, gamepad A, Enter or the `Keybind`), `Confirm` (true or the wording of a confirming second press), `ShowDone` (a tick or cross after the Callback); `SetLoading(bool, text)`, `IsLoading()` | none; `Press()` runs it |
 | `Buttons` | `Buttons = { { Title, Icon, Variant, Callback } }`, optional `Title`: several buttons sharing one row | none |
 | `Toggle` | `Default`, `Style` (a Toggle look), `Thumb` (`"Circle"`, `"Oval"`, `"Square"`), `Keybind`, `Color`, `Outline`, `OutlineColor` | boolean |
 | `Slider` | `Min`, `Max`, `Step`, `Default`, `Suffix`, `Prefix`, `Percent`, `Format` (value to text), `Display` (`"Box"`, `"Text"`, `"Fraction"`, `"None"`), `DefaultMarker`, `Stacked`, `Range`, `Width`, `Tooltip`, `TooltipStyle`, `Live` | number; `{ low, high }` with `Range` |

@@ -322,7 +322,7 @@ Each entry: what it is for, when not to use it, options with defaults, value and
 ### Button
 - For: an action now (Teleport, Rejoin, Collect all).
 - Not for: a setting that stays on (Toggle).
-- Options: `Variant`/`Style` ("Row" default: the whole row is the button; "Filled", "Outline", "Danger", "Soft", "Ghost", "Gradient", "Success"), `Icon` (inside a drawn button), `TrailingIcon` (row look), `Effect` ("Sweep", "Ripple", "Lift", "Glow", "Press", "Fill", "None"), `Hold` (seconds to hold), `Confirm` (true or wording of the confirming second press), `ShowDone` (tick or cross after the Callback), `Keybind` (Enum.KeyCode or `{ Default, Flag, Modifiers }`: a key chip on the row that presses the button).
+- Options: `Variant`/`Style` ("Row" default: the whole row is the button; "Filled", "Outline", "Danger", "Soft", "Ghost", "Gradient", "Success"), `Icon` (inside a drawn button), `TrailingIcon` (row look), `Effect` ("Sweep", "Ripple", "Lift", "Glow", "Press", "Fill", "None"), `Hold` (seconds to hold with mouse, touch, gamepad A, Enter or the Keybind), `Confirm` (true or wording of the confirming second press), `ShowDone` (tick or cross after the Callback), `Keybind` (Enum.KeyCode or `{ Default, Flag, Modifiers }`: a key chip on the row that presses the button).
 - Value: none. Callback() on press; `Press()` runs it. `SetLoading(bool, text)` blocks presses with a spinner; `IsLoading()`. A Callback that yields shows the spinner by itself until it returns.
 - Mistakes: Danger look without Confirm/Hold for destructive actions; many Filled buttons on one page (one primary per section reads best).
 

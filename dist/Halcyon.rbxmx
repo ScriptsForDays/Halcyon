@@ -13152,6 +13152,8 @@ end
 return Banner
 end
 modules["Elements/Button"] = function()
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 local Create = import("Core/Create")
 local Effects = import("Core/Effects")
 local Icons = import("Core/Icons")
@@ -13163,6 +13165,11 @@ local Theme = import("Core/Theme")
 local Keybind = import("Elements/Keybind")
 local CONFIRM_WINDOW = 3
 local FLASH = 1.2
+local SELECT_KEYS = {
+[Enum.KeyCode.ButtonA] = true,
+[Enum.KeyCode.Return] = true,
+[Enum.KeyCode.KeypadEnter] = true,
+}
 Styles.register("Button", "Row", { row = true })
 Styles.register("Button", "Filled", { fill = "accent", hover = "accentHover", text = "onAccent" })
 Styles.register("Button", "Outline", { fill = "raised", hover = "hover", text = "text", stroke = "stroke" })
@@ -13172,6 +13179,15 @@ Styles.register("Button", "Ghost", { fill = "hover", fillTransparency = 1, hover
 Styles.register("Button", "Gradient", { fill = "accent", hover = "accentHover", text = "onAccent", gradient = true })
 Styles.register("Button", "Success", { fill = "success", hover = "success", text = "onAccent" })
 local Button = {}
+local function onScreen(instance)
+while instance do
+if (instance:IsA("GuiObject") and not instance.Visible) or (instance.ClassName == "ScreenGui" and not instance.Enabled) then
+return false
+end
+instance = instance.Parent
+end
+return true
+end
 function Button.new(container, options)
 local look = Styles.pick("Button", options.Variant or options.Style, container.window)
 local row, handle, target, label, indicator
@@ -13312,6 +13328,7 @@ end
 run()
 end
 local hold = if options.Hold == true then 1 elseif type(options.Hold) == "number" then options.Hold else nil
+local startHold, endHold
 if hold then
 local bar = Create.new("Frame", {
 Name = "Hold",
@@ -13320,34 +13337,67 @@ BackgroundTransparency = 0.7,
 Theme = { BackgroundColor3 = if look.row then "accent" else "text" },
 Parent = Effects.layer(target, 8),
 })
-local holding = 0
-local function release()
+local holding, holder = 0, nil
+local function stopHold()
 holding += 1
+holder = nil
 Motion.tween(bar, "fast", { Size = UDim2.fromScale(0, 1) })
 end
-row.scope:connect(target.InputBegan, function(input)
-local kind = input.UserInputType
-if busy or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch) then
+startHold = function(source)
+if holder or busy or handle:IsLocked() then
 return
 end
 holding += 1
+holder = source
 local mine = holding
 bar.Size = UDim2.fromScale(0, 1)
 Motion.tween(bar, TweenInfo.new(hold, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) })
 task.delay(hold, function()
 if mine == holding and not row.scope.cleaned then
-release()
+stopHold()
+if not handle:IsLocked() and (source ~= "select" or onScreen(target)) then
 run()
 end
-end)
-end)
-row.scope:connect(target.InputEnded, function(input)
-local kind = input.UserInputType
-if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
-release()
 end
 end)
-row.scope:connect(target.MouseLeave, release)
+end
+endHold = function(source)
+if holder == source then
+stopHold()
+end
+end
+local function isPointer(input)
+local kind = input.UserInputType
+return kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch
+end
+row.scope:connect(target.InputBegan, function(input)
+if isPointer(input) then
+startHold("pointer")
+end
+end)
+row.scope:connect(target.InputEnded, function(input)
+if isPointer(input) then
+endHold("pointer")
+end
+end)
+row.scope:connect(target.MouseLeave, function()
+endHold("pointer")
+end)
+row.scope:connect(UserInputService.InputBegan, function(input)
+if SELECT_KEYS[input.KeyCode] and GuiService.SelectedObject == target and onScreen(target) then
+startHold("select")
+end
+end)
+row.scope:connect(UserInputService.InputEnded, function(input)
+if SELECT_KEYS[input.KeyCode] then
+endHold("select")
+end
+end)
+row.scope:connect(GuiService:GetPropertyChangedSignal("SelectedObject"), function()
+if GuiService.SelectedObject ~= target then
+endHold("select")
+end
+end)
 else
 row.scope:connect(target.Activated, activate)
 end
@@ -13395,7 +13445,13 @@ handle:Destroy()
 error(problem, 4)
 end
 handle.Keybind = Keybind.control(row, { Default = settings.Default, Mode = "Press", Modifiers = settings.Modifiers }, function(pressed)
+if hold then
 if pressed then
+startHold("key")
+else
+endHold("key")
+end
+elseif pressed then
 activate()
 end
 end)
@@ -17502,6 +17558,15 @@ return handle
 end
 return Progress
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX4">
+<Properties>
+<string name="Name">Part04</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/Rating"] = function()
 local Create = import("Core/Create")
 local Motion = import("Core/Motion")
@@ -17559,15 +17624,6 @@ return handle
 end
 return Rating
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX4">
-<Properties>
-<string name="Name">Part04</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/Registry"] = function()
 local Choices = import("Elements/Choices")
 local Env = import("Core/Env")
@@ -18162,6 +18218,7 @@ row.handle = handle
 handle.row = row
 function refresh()
 local covered = state.disabled or state.locked or state.blocked == true
+frame.Interactable = not covered
 if covered then
 buildVeil()
 end

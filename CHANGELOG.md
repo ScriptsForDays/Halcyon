@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A `Hold` button can be held with gamepad A or Enter while it is selected. Before, only mouse and touch worked.
+- The `Keybind` on a `Hold` button now has to be held as well. A tap used to run it at once.
+- Disabled and locked rows can no longer be used with Enter or gamepad A. The cover only stopped mouse and touch.
+
 ## 2.3.1
 
 - `Translate = true` on CreateWindow shows the hub's own text in the player's language: tab and section names, row titles and descriptions, options, placeholders, menus, dialogs and notices. Lines go to Google's free translate service about forty at a time, with numbers swapped for markers, and are saved per language in the workspace, so each is fetched once. `Fixes` sets your own wording, `Skip` leaves names as written and `Service` plugs in another translator. Values, flags and callbacks keep the text as written, search matches both, and a failing service leaves the text as it was. The hub's name, `Skip` entries, gaming terms such as Ping and Keyless, acronyms and code-like words stay as written, a few common hub words (Dashboard, Memory, News, Features, Free, Paid) have set translations, and Halcyon's own Settings rows are never sent.

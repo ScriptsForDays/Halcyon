@@ -312,6 +312,10 @@ function Row.new(container, options, layout)
 
 	function refresh()
 		local covered = state.disabled or state.locked or state.blocked == true
+		-- The veil only takes mouse and touch. Enter and gamepad A act on the
+		-- selected control, so the row itself must stop taking input; Roblox
+		-- applies this to everything inside it.
+		frame.Interactable = not covered
 		if covered then
 			buildVeil()
 		end
