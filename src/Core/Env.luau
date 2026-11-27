@@ -21,6 +21,7 @@ local Env = {
 	setclipboard = optional(setclipboard),
 	identifyexecutor = optional(identifyexecutor),
 	request = optional(request),
+	loadstring = optional(loadstring),
 	getgenv = optional(getgenv),
 	gethui = optional(gethui),
 	-- Older executors name it getsynasset.

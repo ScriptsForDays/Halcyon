@@ -308,4 +308,10 @@ return {
 	["Couldn't teleport"] = "Не удалось телепортироваться",
 	["{count}/{max} players"] = "Игроков: {count}/{max}",
 	["Home"] = "Главная",
+	["Only https addresses are loaded"] = "Загружаются только адреса https",
+	["This executor can't run downloaded code"] = "Этот executor не может запускать скачанный код",
+	["Couldn't load this game's features"] = "Не удалось загрузить функции этой игры",
+	["No features for this game yet"] = "Для этой игры пока нет функций",
+	["Autoload will load when the tabs are ready"] = "Автозагрузка сработает, когда вкладки будут готовы",
+	["This tab didn't finish loading"] = "Эта вкладка не загрузилась до конца",
 }

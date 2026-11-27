@@ -57,6 +57,39 @@ Home:Section({ Title = "Farm" }):Stat({ Title = "Coins", Value = 0 })
 
 Every block is on unless you pass `false`; `Title` and `Icon` rename the tab.
 
+## Large hubs: building tabs over frames
+
+A tab given `Build` is filled in after the window is on screen, a few rows per frame, so hundreds of rows do not stall the game.
+
+```lua
+Window:Tab({ Title = "Farm", Icon = "sword", Build = function(tab)
+	tab:Section({ Title = "Auto" }):Toggle({ Title = "Auto collect", Flag = "Collect" })
+end })
+Window:WhenBuilt(function()
+	print(Window.Flags.Collect:Get())
+end)
+```
+
+- The open tab builds at once, and opening a waiting tab finishes it there and then.
+- `LoadAutoload` and `ShowWhen` wait for the build, so saved settings apply a moment later.
+- Saving, loading, reading or resetting values finishes the build first.
+- A row made by `Build` may not exist on the next line of your script. Use `WhenBuilt`.
+- Avoid `task.wait` inside `Build`; a build that waits finishes on its own time.
+
+## One hub for several games
+
+```lua
+local ok, reason = Window:LoadGame({
+	[920587237] = function(window) end,
+	[3260590327] = "https://raw.githubusercontent.com/you/hub/3f2a1c9/games/tower.luau",
+	Default = function(window) end,
+})
+```
+
+The key is matched against `PlaceId`, then `GameId`, then `Default`. A function receives the window; a downloaded file must return one.
+
+**Downloaded code runs with everything your executor can do.** Halcyon only fetches `https` addresses written in this table, runs only a successful response, saves nothing to disk and tries no other host. It cannot tell whether the file has been tampered with, so point at a commit hash, as above, not a branch.
+
 ## Window
 
 ### Options for `CreateWindow`

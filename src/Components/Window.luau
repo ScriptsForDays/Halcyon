@@ -39,6 +39,8 @@ local Favourites = require("./Favourites")
 local TabOrder = require("./TabOrder")
 local SearchFocus = require("./SearchFocus")
 local Background = require("../Core/Background")
+local Builder = require("../Core/Builder")
+local Games = require("./Games")
 local Services = require("./Services")
 
 -- Below this window width the side navigation becomes a strip of tabs.
@@ -153,6 +155,7 @@ function Window.new(library, options, access)
 	self.config = Config.new(self.folder, Config.gameKey(options.Configs))
 	-- Callback failures, newest last; see Window:recordError.
 	self.Errors, self.ErrorsChanged = {}, Signal.new()
+	self.builder = Builder.new(self)
 	self.showErrors = options.ShowErrors ~= false
 	self.preferencesPath = `Halcyon/{self.folder}/settings.json`
 	self.Flags, self.tabs, self.keybinds, self.gated = {}, {}, {}, {}
@@ -1510,6 +1513,9 @@ function Window:Tab(options)
 		local source, expected = Registry.condition(options.ShowWhen)
 		Registry.follow(tab, source, expected, true)
 	end
+	if type(options.Build) == "function" then
+		self.builder:add(tab, options.Build)
+	end
 	return tab
 end
 
@@ -1549,6 +1555,7 @@ function Window:SelectTab(tab)
 	end
 	self:paintTabs()
 	self.TabChanged:Fire(tab)
+	self.builder:open(tab)
 end
 
 -- Filters every tab by the query. If the open tab has no match and another
@@ -2084,10 +2091,12 @@ local function announce(window, action, name, ok, message)
 end
 
 function Window:SaveConfig(name)
+	self.builder:finish()
 	return announce(self, "save", name, self.config:save(name))
 end
 
 function Window:LoadConfig(name)
+	self.builder:finish()
 	self:keepForUndo()
 	return announce(self, "load", name, self.config:load(name))
 end
@@ -2111,6 +2120,7 @@ end
 
 -- Every flagged element's value, by flag.
 function Window:GetValues()
+	self.builder:finish()
 	local values = {}
 	for flag, handle in self.Flags do
 		if handle.Get then
@@ -2123,6 +2133,7 @@ end
 -- Sets flags from a table of flag = value; flags the hub doesn't have are
 -- skipped. With `silent`, callbacks don't run. Returns how many were set.
 function Window:SetValues(values, silent)
+	self.builder:finish()
 	self:keepForUndo()
 	local count = 0
 	for flag, value in values do
@@ -2141,6 +2152,7 @@ end
 
 -- Puts every flagged element back to the value it was made with.
 function Window:ResetValues()
+	self.builder:finish()
 	self:keepForUndo()
 	for _, handle in self.Flags do
 		if handle.Reset then
@@ -2158,6 +2170,7 @@ end
 -- Restores the values from before the last LoadConfig, ImportConfig,
 -- SetValues or ResetValues. Returns false when there is nothing to undo.
 function Window:Undo()
+	self.builder:finish()
 	local values = self.undoValues
 	if not values then
 		return false, Strings.get("Nothing to undo.")
@@ -2174,12 +2187,14 @@ local SHARE_PREFIX = "Halcyon1:"
 -- The flagged values as one line of text players can paste to each other.
 -- Needs no file functions.
 function Window:ExportConfig()
+	self.builder:finish()
 	local ok, text = Env.encode({ folder = self.folder, flags = self.config:collect() })
 	return if ok then SHARE_PREFIX .. text else nil
 end
 
 -- Applies a code from ExportConfig. Returns ok, message.
 function Window:ImportConfig(code)
+	self.builder:finish()
 	if type(code) ~= "string" then
 		return false, Strings.get("Paste a share code first.")
 	end
@@ -2263,7 +2278,25 @@ function Window:LoadAutoload()
 	if not name then
 		return false, Strings.get("No autoload config is set.")
 	end
+	-- Rows still being built would miss their saved values; wait for them.
+	if self.builder:busy() then
+		self.builder:whenDone(function()
+			self.config:load(name)
+		end)
+		return true, Strings.get("Autoload will load when the tabs are ready")
+	end
 	return self.config:load(name)
+end
+
+-- Runs `callback` once every tab with Build has been built.
+function Window:WhenBuilt(callback)
+	self.builder:whenDone(callback)
+end
+
+-- Runs this game's module: { [PlaceId or GameId] = function(window) or an
+-- https address, Default = ... }. Returns true, or false and the reason.
+function Window:LoadGame(games)
+	return Games.load(self, games)
 end
 
 -- What the Unload button does. With ConfirmUnload on (the default) the
@@ -2295,6 +2328,7 @@ function Window:Unload()
 	if self.unloaded then
 		return
 	end
+	self.builder:stop()
 	self.unloaded = true
 	if self.preferencesQueued then
 		self:writePreferences()

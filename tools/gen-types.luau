@@ -180,6 +180,8 @@ for _, member in {
 	"SelectTab: (self: Window, tab: Tab) -> (),",
 	"Home: (self: Window, options: HomeOptions?) -> Tab,",
 	"SettingsTab: (self: Window, options: { [string]: any }?) -> Tab,",
+	"WhenBuilt: (self: Window, callback: () -> ()) -> (),",
+	"LoadGame: (self: Window, games: { [any]: any }) -> (boolean, string?),",
 	"ConfigSection: (self: Window, target: Tab | Section, options: { [string]: any }?) -> Section,",
 	"Sheet: (self: Window, options: { Title: string?, Width: number? }?) -> Elements & { Open: (any) -> (), Close: (any) -> (), IsOpen: boolean },",
 	"QuickBar: (self: Window, options: { Items: { any } }) -> any,",

@@ -211,6 +211,8 @@ local function create(container, kind, options)
 	if window.query ~= "" then
 		window:applySearch()
 	end
+	-- Inside a tab's Build, this is where a long build gives up the frame.
+	window.builder:pace()
 	return handle
 end
 
@@ -245,7 +247,8 @@ local function watch(target, source, expected, apply, name, late)
 		local flag = source
 		source = window and window.Flags[flag]
 		if source == nil and window and late then
-			task.defer(function()
+			-- Waits for any tab still being built, which may hold the Flag.
+			window.builder:whenDone(function()
 				if target.scope.cleaned then
 					return
 				end

@@ -308,4 +308,10 @@ return {
 	["Couldn't teleport"] = "Işınlanılamadı",
 	["{count}/{max} players"] = "{count}/{max} oyuncu",
 	["Home"] = "Ana sayfa",
+	["Only https addresses are loaded"] = "Yalnızca https adresleri yüklenir",
+	["This executor can't run downloaded code"] = "Bu executor indirilen kodu çalıştıramaz",
+	["Couldn't load this game's features"] = "Bu oyunun özellikleri yüklenemedi",
+	["No features for this game yet"] = "Bu oyun için henüz özellik yok",
+	["Autoload will load when the tabs are ready"] = "Autoload, sekmeler hazır olunca yüklenecek",
+	["This tab didn't finish loading"] = "Bu sekme yüklenemedi",
 }

@@ -308,4 +308,10 @@ return {
 	["Couldn't teleport"] = "Não foi possível teleportar",
 	["{count}/{max} players"] = "{count}/{max} jogadores",
 	["Home"] = "Início",
+	["Only https addresses are loaded"] = "Só endereços https são carregados",
+	["This executor can't run downloaded code"] = "Este executor não pode rodar código baixado",
+	["Couldn't load this game's features"] = "Não foi possível carregar as funções deste jogo",
+	["No features for this game yet"] = "Ainda não há funções para este jogo",
+	["Autoload will load when the tabs are ready"] = "O autoload será carregado quando as abas estiverem prontas",
+	["This tab didn't finish loading"] = "Esta aba não terminou de carregar",
 }

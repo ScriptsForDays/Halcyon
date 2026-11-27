@@ -317,6 +317,7 @@ Schema.untitled = { Divider = true, Code = true, Image = true, Buttons = true, S
 
 Schema.tab = {
 	Title = "string",
+	Build = "(any) -> ()",
 	Icon = "Image",
 	Group = "string",
 	Description = "string",

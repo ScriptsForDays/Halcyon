@@ -179,6 +179,12 @@ A ready first tab, placed before the others and opened: avatar and greeting, gam
 - Rejoin and Server hop ask for a second press by themselves; don't wrap them in a dialog.
 - Mistakes: building your own welcome, FPS or rejoin rows next to Home's.
 
+## Large hubs and several games
+
+- `Window:Tab({ Title = "Farm", Build = function(tab) ... end })`: the tab is filled over later frames, so a big hub doesn't freeze. The open tab builds at once. Rows made inside `Build` may not exist on the next line: use `Window:WhenBuilt(callback)` or `Window.Flags` after it. Don't `task.wait` inside `Build`. `LoadAutoload` waits for the build by itself.
+- `Window:LoadGame({ [placeIdOrGameId] = function(window) end, [id] = "https://.../file.luau", Default = function(window) end })` -> true, or false and the reason. A downloaded file must `return function(window) ... end`. It runs with the executor's full powers: only write addresses you control, pinned to a commit.
+- Mistakes: using a handle from another `Build` tab outside `WhenBuilt`; an `http` address (refused).
+
 ## Switches
 
 Every built-in part is an option: false leaves it out, true adds it, a table passes settings where noted. `Window:Set(name, value)` changes one while the hub runs; `Window:Get(name)` reads it.

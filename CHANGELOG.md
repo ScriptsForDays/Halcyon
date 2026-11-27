@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Window:Tab({ Build = function(tab) end })` builds a tab over later frames, a few rows at a time, so a large hub appears without stalling the game. The open tab builds at once, autoload and `ShowWhen` wait for it, and `Window:WhenBuilt(callback)` tells you when everything is there.
+- `Window:LoadGame(games)` runs the module for this PlaceId, then GameId, then `Default`, from a function or an `https` address.
 - Look change: rows are the height their spacing says, 44 px by default instead of 60 (36 compact, 52 spacious; never under 44 on touch). The padding had been added on top.
 - Look change: stat tiles have no box by default (`Style = "Card"` brings it back), and a banner without a picture has no box or tint and is as tall as its words.
 - A top tab strip too narrow for its names shows each tab's icon and keeps the open tab's name.

@@ -1078,6 +1078,67 @@ return if window.favourites then table.clone(window.favourites.order) else nil
 end
 return Favourites
 end
+modules["Components/Games"] = function()
+local Env = import("Core/Env")
+local Strings = import("Core/Strings")
+local Games = {}
+local function fetch(address)
+if not string.match(address, "^https://") then
+return nil, Strings.get("Only https addresses are loaded")
+end
+local ok, body = Env.http({ Url = address })
+if not ok then
+return nil, tostring(body)
+end
+if not Env.loadstring then
+return nil, Strings.get("This executor can't run downloaded code")
+end
+local compiled, chunk, problem = pcall(Env.loadstring, body)
+if not compiled or type(chunk) ~= "function" then
+return nil, tostring(problem or chunk)
+end
+local ran, module = pcall(chunk)
+if not ran then
+return nil, tostring(module)
+elseif type(module) ~= "function" then
+return nil, "The file must return a function that takes the window"
+end
+return module
+end
+function Games.load(window, games)
+if type(games) ~= "table" then
+error("LoadGame expects a table of modules by PlaceId or GameId", 3)
+end
+local function fail(reason, trace)
+window:recordError(Strings.get("Couldn't load this game's features"), reason, trace)
+window:Notify({ Title = Strings.get("Couldn't load this game's features"), Content = reason, Kind = "danger" })
+return false, reason
+end
+local entry = games[game.PlaceId] or games[game.GameId] or games.Default
+if entry == nil then
+local message = Strings.get("No features for this game yet")
+window:Notify({ Title = message, Kind = "info" })
+return false, message
+end
+local module, reason = entry, nil
+if type(entry) == "string" then
+module, reason = fetch(entry)
+end
+if type(module) ~= "function" then
+return fail(reason or "Each game needs a function or an https address")
+end
+local trace
+local ok, problem = xpcall(module, function(message)
+trace = debug.traceback(tostring(message), 2)
+return tostring(message)
+end, window)
+if not ok then
+return fail(problem, trace)
+end
+return true
+end
+return Games
+end
 modules["Components/Header"] = function()
 local Assets = import("Core/Assets")
 local UserInputService = game:GetService("UserInputService")
@@ -5646,6 +5707,15 @@ return self.popped == true
 end
 return Section
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX2">
+<Properties>
+<string name="Name">Part02</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Components/Services"] = function()
 local Env = import("Core/Env")
 local Sheet = import("Components/Sheet")
@@ -5850,15 +5920,6 @@ end)
 end
 return Services
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX2">
-<Properties>
-<string name="Name">Part02</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Components/SettingsTab"] = function()
 local ConfigSection = import("Components/ConfigSection")
 local Personalise = import("Components/Personalise")
@@ -7902,6 +7963,8 @@ local Favourites = import("Components/Favourites")
 local TabOrder = import("Components/TabOrder")
 local SearchFocus = import("Components/SearchFocus")
 local Background = import("Core/Background")
+local Builder = import("Core/Builder")
+local Games = import("Components/Games")
 local Services = import("Components/Services")
 local NARROW = 560
 local COLUMNS = 520
@@ -7978,6 +8041,7 @@ self.scope = library.scope:child()
 self.folder = Env.safeName(options.Folder or options.Title) or "Default"
 self.config = Config.new(self.folder, Config.gameKey(options.Configs))
 self.Errors, self.ErrorsChanged = {}, Signal.new()
+self.builder = Builder.new(self)
 self.showErrors = options.ShowErrors ~= false
 self.preferencesPath = `Halcyon/{self.folder}/settings.json`
 self.Flags, self.tabs, self.keybinds, self.gated = {}, {}, {}, {}
@@ -9127,6 +9191,9 @@ if options.ShowWhen ~= nil then
 local source, expected = Registry.condition(options.ShowWhen)
 Registry.follow(tab, source, expected, true)
 end
+if type(options.Build) == "function" then
+self.builder:add(tab, options.Build)
+end
 return tab
 end
 function Window:tabShownChanged(tab)
@@ -9162,6 +9229,7 @@ tab.page.Position = UDim2.fromOffset(0, 0)
 end
 self:paintTabs()
 self.TabChanged:Fire(tab)
+self.builder:open(tab)
 end
 function Window:applySearch(query)
 if query ~= nil then
@@ -9596,9 +9664,11 @@ end
 return ok, message
 end
 function Window:SaveConfig(name)
+self.builder:finish()
 return announce(self, "save", name, self.config:save(name))
 end
 function Window:LoadConfig(name)
+self.builder:finish()
 self:keepForUndo()
 return announce(self, "load", name, self.config:load(name))
 end
@@ -9612,6 +9682,7 @@ end
 return chosen
 end
 function Window:GetValues()
+self.builder:finish()
 local values = {}
 for flag, handle in self.Flags do
 if handle.Get then
@@ -9621,6 +9692,7 @@ end
 return values
 end
 function Window:SetValues(values, silent)
+self.builder:finish()
 self:keepForUndo()
 local count = 0
 for flag, value in values do
@@ -9637,6 +9709,7 @@ end
 return count
 end
 function Window:ResetValues()
+self.builder:finish()
 self:keepForUndo()
 for _, handle in self.Flags do
 if handle.Reset then
@@ -9648,6 +9721,7 @@ function Window:keepForUndo()
 self.undoValues = self.config:collect()
 end
 function Window:Undo()
+self.builder:finish()
 local values = self.undoValues
 if not values then
 return false, Strings.get("Nothing to undo.")
@@ -9658,10 +9732,12 @@ return true, Strings.get("Restored {count} settings.", { count = count })
 end
 local SHARE_PREFIX = "Halcyon1:"
 function Window:ExportConfig()
+self.builder:finish()
 local ok, text = Env.encode({ folder = self.folder, flags = self.config:collect() })
 return if ok then SHARE_PREFIX .. text else nil
 end
 function Window:ImportConfig(code)
+self.builder:finish()
 if type(code) ~= "string" then
 return false, Strings.get("Paste a share code first.")
 end
@@ -9723,7 +9799,19 @@ local name = self.config:getAutoload()
 if not name then
 return false, Strings.get("No autoload config is set.")
 end
+if self.builder:busy() then
+self.builder:whenDone(function()
+self.config:load(name)
+end)
+return true, Strings.get("Autoload will load when the tabs are ready")
+end
 return self.config:load(name)
+end
+function Window:WhenBuilt(callback)
+self.builder:whenDone(callback)
+end
+function Window:LoadGame(games)
+return Games.load(self, games)
 end
 function Window:RequestUnload()
 if self.options.ConfirmUnload == false then
@@ -9751,6 +9839,7 @@ function Window:Unload()
 if self.unloaded then
 return
 end
+self.builder:stop()
 self.unloaded = true
 if self.preferencesQueued then
 self:writePreferences()
@@ -10324,6 +10413,136 @@ controller.SetVisible(true)
 return controller
 end
 return Background
+end
+modules["Core/Builder"] = function()
+local Strings = import("Core/Strings")
+local PAUSE = {}
+local FRAME_BUDGET = 0.004
+local Builder = {}
+Builder.__index = Builder
+function Builder.new(window)
+return setmetatable({ window = window, budget = FRAME_BUDGET, jobs = {}, waiting = {}, started = 0 }, Builder)
+end
+function Builder:busy()
+return #self.jobs > 0
+end
+function Builder:whenDone(callback)
+table.insert(self.waiting, callback)
+self:release()
+end
+function Builder:release()
+task.defer(function()
+if self:busy() or self.window.unloaded then
+return
+end
+local waiting = self.waiting
+self.waiting = {}
+for _, callback in waiting do
+task.spawn(callback)
+end
+end)
+end
+function Builder:finished(job)
+job.done = true
+local at = table.find(self.jobs, job)
+if at then
+table.remove(self.jobs, at)
+end
+if not self:busy() then
+self:release()
+end
+end
+function Builder:failed(job, message)
+self.window:recordError(job.tab.Title, message, job.trace)
+job.tab:Notice({ Title = Strings.get("This tab didn't finish loading"), Content = message, Kind = "danger" })
+end
+function Builder:step(job, rush)
+if job.done or job.external or coroutine.status(job.thread) ~= "suspended" then
+return
+end
+local previous, previousRush = self.stepping, self.rushing
+self.stepping, self.rushing, self.started = job, rush == true, os.clock()
+local ok, marker = coroutine.resume(job.thread)
+self.stepping, self.rushing = previous, previousRush
+if not ok then
+self:failed(job, tostring(marker))
+self:finished(job)
+elseif not job.done and marker ~= PAUSE then
+job.external = true
+end
+end
+function Builder:pace()
+local job = self.stepping
+if job and not self.rushing and coroutine.running() == job.thread and os.clock() - self.started >= self.budget then
+coroutine.yield(PAUSE)
+end
+end
+function Builder:nextJob()
+for _, job in self.jobs do
+if not job.external then
+return job
+end
+end
+return nil
+end
+function Builder:start()
+if self.running then
+return
+end
+self.running = true
+task.defer(function()
+while not self.window.unloaded do
+local job = self:nextJob()
+if not job then
+break
+end
+self:step(job)
+if not job.done or os.clock() - self.started >= self.budget then
+task.wait()
+end
+end
+self.running = false
+end)
+end
+function Builder:add(tab, build)
+local job = { tab = tab }
+job.thread = coroutine.create(function()
+local ok, message = xpcall(build, function(problem)
+job.trace = debug.traceback(tostring(problem), 2)
+return tostring(problem)
+end, tab)
+if not ok then
+self:failed(job, message)
+end
+self:finished(job)
+end)
+table.insert(self.jobs, job)
+if self.window.selected == tab then
+self:step(job, true)
+else
+self:start()
+end
+end
+function Builder:open(tab)
+for _, job in self.jobs do
+if job.tab == tab then
+self:step(job, true)
+return
+end
+end
+end
+function Builder:finish()
+if self.stepping then
+return
+end
+for _, job in table.clone(self.jobs) do
+self:step(job, true)
+end
+end
+function Builder:stop()
+self.jobs, self.waiting = {}, {}
+end
+return Builder
 end
 modules["Core/Config"] = function()
 local Env = import("Core/Env")
@@ -11091,6 +11310,7 @@ listfiles = optional(listfiles),
 setclipboard = optional(setclipboard),
 identifyexecutor = optional(identifyexecutor),
 request = optional(request),
+loadstring = optional(loadstring),
 getgenv = optional(getgenv),
 gethui = optional(gethui),
 getcustomasset = optional(getcustomasset) or optional(getsynasset),
@@ -11445,6 +11665,15 @@ return {
 ["zap"] = "rbxassetid://130551565616516",
 }
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX3">
+<Properties>
+<string name="Name">Part03</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Core/Icons"] = function()
 local Assets = import("Core/Assets")
 local Env = import("Core/Env")
@@ -11701,15 +11930,6 @@ end)
 end
 return Resize
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX3">
-<Properties>
-<string name="Name">Part03</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Core/Schema"] = function()
 local Schema = {}
 Schema.shared = {
@@ -12010,6 +12230,7 @@ options = { Text = "string", Image = "Image", Height = "number", Button = "{ Tit
 Schema.untitled = { Divider = true, Code = true, Image = true, Buttons = true, Space = true, Table = true, Stats = true }
 Schema.tab = {
 Title = "string",
+Build = "(any) -> ()",
 Icon = "Image",
 Group = "string",
 Description = "string",
@@ -17684,6 +17905,15 @@ return handle
 end
 return PageLink
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX4">
+<Properties>
+<string name="Name">Part04</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/Paragraph"] = function()
 local Create = import("Core/Create")
 local Env = import("Core/Env")
@@ -17943,15 +18173,6 @@ return handle
 end
 return PlayerList
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX4">
-<Properties>
-<string name="Name">Part04</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/Progress"] = function()
 local Create = import("Core/Create")
 local Effects = import("Core/Effects")
@@ -18247,6 +18468,7 @@ end
 if window.query ~= "" then
 window:applySearch()
 end
+window.builder:pace()
 return handle
 end
 local function watch(target, source, expected, apply, name, late)
@@ -18275,7 +18497,7 @@ if type(source) == "string" then
 local flag = source
 source = window and window.Flags[flag]
 if source == nil and window and late then
-task.defer(function()
+window.builder:whenDone(function()
 if target.scope.cleaned then
 return
 end
@@ -21575,6 +21797,12 @@ return {
 ["Couldn't teleport"] = "Téléportation impossible",
 ["{count}/{max} players"] = "{count}/{max} joueurs",
 ["Home"] = "Accueil",
+["Only https addresses are loaded"] = "Seules les adresses https sont chargées",
+["This executor can't run downloaded code"] = "Cet executor ne peut pas exécuter de code téléchargé",
+["Couldn't load this game's features"] = "Impossible de charger les fonctions de ce jeu",
+["No features for this game yet"] = "Aucune fonction pour ce jeu pour le moment",
+["Autoload will load when the tabs are ready"] = "L'autoload se chargera quand les onglets seront prêts",
+["This tab didn't finish loading"] = "Cet onglet n'a pas fini de se charger",
 }
 end
 modules["Locales/German"] = function()
@@ -21886,6 +22114,12 @@ return {
 ["Couldn't teleport"] = "Teleport nicht möglich",
 ["{count}/{max} players"] = "{count}/{max} Spieler",
 ["Home"] = "Start",
+["Only https addresses are loaded"] = "Nur https-Adressen werden geladen",
+["This executor can't run downloaded code"] = "Dieser Executor kann keinen heruntergeladenen Code ausführen",
+["Couldn't load this game's features"] = "Funktionen für dieses Spiel konnten nicht geladen werden",
+["No features for this game yet"] = "Noch keine Funktionen für dieses Spiel",
+["Autoload will load when the tabs are ready"] = "Autoload wird geladen, sobald die Tabs fertig sind",
+["This tab didn't finish loading"] = "Dieser Tab wurde nicht fertig geladen",
 }
 end
 modules["Locales/Indonesian"] = function()
@@ -22197,6 +22431,12 @@ return {
 ["Couldn't teleport"] = "Tidak bisa teleportasi",
 ["{count}/{max} players"] = "{count}/{max} pemain",
 ["Home"] = "Beranda",
+["Only https addresses are loaded"] = "Hanya alamat https yang dimuat",
+["This executor can't run downloaded code"] = "Executor ini tidak bisa menjalankan kode unduhan",
+["Couldn't load this game's features"] = "Fitur game ini tidak bisa dimuat",
+["No features for this game yet"] = "Belum ada fitur untuk game ini",
+["Autoload will load when the tabs are ready"] = "Autoload akan dimuat saat tab sudah siap",
+["This tab didn't finish loading"] = "Tab ini tidak selesai dimuat",
 }
 end
 modules["Locales/Locales"] = function()
@@ -22560,8 +22800,23 @@ return {
 ["Couldn't teleport"] = "Não foi possível teleportar",
 ["{count}/{max} players"] = "{count}/{max} jogadores",
 ["Home"] = "Início",
+["Only https addresses are loaded"] = "Só endereços https são carregados",
+["This executor can't run downloaded code"] = "Este executor não pode rodar código baixado",
+["Couldn't load this game's features"] = "Não foi possível carregar as funções deste jogo",
+["No features for this game yet"] = "Ainda não há funções para este jogo",
+["Autoload will load when the tabs are ready"] = "O autoload será carregado quando as abas estiverem prontas",
+["This tab didn't finish loading"] = "Esta aba não terminou de carregar",
 }
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX5">
+<Properties>
+<string name="Name">Part05</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Locales/Russian"] = function()
 return {
 ["Jump to a tab or setting"] = "Перейти к вкладке или опции",
@@ -22871,17 +23126,14 @@ return {
 ["Couldn't teleport"] = "Не удалось телепортироваться",
 ["{count}/{max} players"] = "Игроков: {count}/{max}",
 ["Home"] = "Главная",
+["Only https addresses are loaded"] = "Загружаются только адреса https",
+["This executor can't run downloaded code"] = "Этот executor не может запускать скачанный код",
+["Couldn't load this game's features"] = "Не удалось загрузить функции этой игры",
+["No features for this game yet"] = "Для этой игры пока нет функций",
+["Autoload will load when the tabs are ready"] = "Автозагрузка сработает, когда вкладки будут готовы",
+["This tab didn't finish loading"] = "Эта вкладка не загрузилась до конца",
 }
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX5">
-<Properties>
-<string name="Name">Part05</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Locales/Spanish"] = function()
 return {
 ["Jump to a tab or setting"] = "Ir a una pestaña u opción",
@@ -23191,6 +23443,12 @@ return {
 ["Couldn't teleport"] = "No se pudo teletransportar",
 ["{count}/{max} players"] = "{count}/{max} jugadores",
 ["Home"] = "Inicio",
+["Only https addresses are loaded"] = "Solo se cargan direcciones https",
+["This executor can't run downloaded code"] = "Este executor no puede ejecutar código descargado",
+["Couldn't load this game's features"] = "No se pudieron cargar las funciones de este juego",
+["No features for this game yet"] = "Todavía no hay funciones para este juego",
+["Autoload will load when the tabs are ready"] = "El autoload se cargará cuando las pestañas estén listas",
+["This tab didn't finish loading"] = "Esta pestaña no terminó de cargar",
 }
 end
 modules["Locales/Turkish"] = function()
@@ -23502,6 +23760,12 @@ return {
 ["Couldn't teleport"] = "Işınlanılamadı",
 ["{count}/{max} players"] = "{count}/{max} oyuncu",
 ["Home"] = "Ana sayfa",
+["Only https addresses are loaded"] = "Yalnızca https adresleri yüklenir",
+["This executor can't run downloaded code"] = "Bu executor indirilen kodu çalıştıramaz",
+["Couldn't load this game's features"] = "Bu oyunun özellikleri yüklenemedi",
+["No features for this game yet"] = "Bu oyun için henüz özellik yok",
+["Autoload will load when the tabs are ready"] = "Autoload, sekmeler hazır olunca yüklenecek",
+["This tab didn't finish loading"] = "Bu sekme yüklenemedi",
 }
 end
 modules["Locales/Vietnamese"] = function()
@@ -23813,6 +24077,12 @@ return {
 ["Couldn't teleport"] = "Không dịch chuyển được",
 ["{count}/{max} players"] = "{count}/{max} người chơi",
 ["Home"] = "Trang chủ",
+["Only https addresses are loaded"] = "Chỉ tải địa chỉ https",
+["This executor can't run downloaded code"] = "Executor này không chạy được mã đã tải về",
+["Couldn't load this game's features"] = "Không tải được tính năng cho trò chơi này",
+["No features for this game yet"] = "Trò chơi này chưa có tính năng",
+["Autoload will load when the tabs are ready"] = "Autoload sẽ tải khi các thẻ sẵn sàng",
+["This tab didn't finish loading"] = "Thẻ này chưa tải xong",
 }
 end
 modules["Themes/Palettes"] = function()

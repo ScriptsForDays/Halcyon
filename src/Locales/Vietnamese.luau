@@ -308,4 +308,10 @@ return {
 	["Couldn't teleport"] = "Không dịch chuyển được",
 	["{count}/{max} players"] = "{count}/{max} người chơi",
 	["Home"] = "Trang chủ",
+	["Only https addresses are loaded"] = "Chỉ tải địa chỉ https",
+	["This executor can't run downloaded code"] = "Executor này không chạy được mã đã tải về",
+	["Couldn't load this game's features"] = "Không tải được tính năng cho trò chơi này",
+	["No features for this game yet"] = "Trò chơi này chưa có tính năng",
+	["Autoload will load when the tabs are ready"] = "Autoload sẽ tải khi các thẻ sẵn sàng",
+	["This tab didn't finish loading"] = "Thẻ này chưa tải xong",
 }

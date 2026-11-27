@@ -308,4 +308,10 @@ return {
 	["Couldn't teleport"] = "Tidak bisa teleportasi",
 	["{count}/{max} players"] = "{count}/{max} pemain",
 	["Home"] = "Beranda",
+	["Only https addresses are loaded"] = "Hanya alamat https yang dimuat",
+	["This executor can't run downloaded code"] = "Executor ini tidak bisa menjalankan kode unduhan",
+	["Couldn't load this game's features"] = "Fitur game ini tidak bisa dimuat",
+	["No features for this game yet"] = "Belum ada fitur untuk game ini",
+	["Autoload will load when the tabs are ready"] = "Autoload akan dimuat saat tab sudah siap",
+	["This tab didn't finish loading"] = "Tab ini tidak selesai dimuat",
 }
