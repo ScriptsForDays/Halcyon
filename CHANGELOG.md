@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Look change: rows are the height their spacing says, 44 px by default instead of 60 (36 compact, 52 spacious; never under 44 on touch). The padding had been added on top.
+- Look change: stat tiles have no box by default (`Style = "Card"` brings it back), and a banner without a picture has no box or tint and is as tall as its words.
+- A top tab strip too narrow for its names shows each tab's icon and keeps the open tab's name.
+- A rating shows its number beside the stars.
+- No text is smaller than 12 px.
+- The round Discord button animates on touch and gamepad as well as the mouse.
 - `Window:Home()` adds a first tab with the player's avatar in a ring, a greeting with the time left on their key, the game, Rejoin, Server hop and Copy join, FPS, ping and time in the server, and links to the update log and Discord, with a Join the Discord button in Discord's blue. Every block can be turned off.
 - Buttons in a group take `Confirm` (a second press before they run), `Color` for a brand fill and, on the group, `Equal` widths.
 - A Discord press that can neither open the app nor copy now shows the invite link. The notice hid it.

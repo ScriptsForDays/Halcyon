@@ -63,7 +63,7 @@ local function entryRow(entry, parent, order)
 		Name = "Time",
 		Size = UDim2.fromOffset(0, 16),
 		AutomaticSize = Enum.AutomaticSize.X,
-		TextSize = 11,
+		TextSize = 12,
 		LayoutOrder = 2,
 		Text = NoticeCenter.ago(os.time() - entry.at),
 		Theme = { TextColor3 = "textMuted" },

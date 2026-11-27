@@ -132,7 +132,7 @@ function PlayerList.new(container, options)
 			Name = "User",
 			Size = UDim2.new(1, 0, 0, 14),
 			Text = "@" .. player.Name,
-			TextSize = 11,
+			TextSize = 12,
 			LayoutOrder = 1,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Theme = { TextColor3 = "textMuted" },

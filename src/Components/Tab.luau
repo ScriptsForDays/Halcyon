@@ -390,10 +390,10 @@ function Tab:buildButton(style, parent, scope, order)
 		local dot = mark == true or style == "Rail" or style == "Dock"
 		local pill = Create.new("TextLabel", {
 			Name = "Badge",
-			Size = if dot then UDim2.fromOffset(8, 8) else UDim2.fromOffset(0, 16),
+			Size = if dot then UDim2.fromOffset(8, 8) else UDim2.fromOffset(0, 18),
 			AutomaticSize = if dot then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 			Text = if dot then "" else tostring(mark),
-			TextSize = 10,
+			TextSize = 12,
 			Weight = "bold",
 			ZIndex = 3,
 			LayoutOrder = 3,

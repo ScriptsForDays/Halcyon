@@ -20,8 +20,20 @@ function Rating.new(container, options)
 	local holder = Create.new("Frame", { Name = "Rating", Size = UDim2.fromOffset(0, size), AutomaticSize = Enum.AutomaticSize.X, Parent = row.slot })
 	Create.list(holder, "Horizontal", 2)
 
+	-- The number carries the score for anyone who can't tell the colours apart.
+	local score = Create.new("TextLabel", {
+		Name = "Score",
+		Size = UDim2.fromOffset(40, size),
+		LayoutOrder = max + 1,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Theme = { TextColor3 = "textMuted" },
+		Parent = holder,
+	})
+
 	local function draw()
 		local shown = preview or value
+		score.Text = `{shown} / {max}`
 		for index, mark in marks do
 			local on = index <= shown
 			Theme.bind(mark.glyph, "ImageColor3", if on then "warning" else "stroke")

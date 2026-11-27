@@ -749,6 +749,10 @@ end
 end
 return if Env.copy(link) then "copied" else false
 end
+local function pressesIn(input)
+local kind = input.UserInputType
+return kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonA
+end
 function DiscordButton.new(scope, parent, settings, report)
 local size = settings.Size or 32
 local order = settings.LayoutOrder or 10
@@ -816,10 +820,16 @@ scope:connect(target.MouseLeave, function()
 hovered = false
 settle()
 end)
-scope:connect(target.MouseButton1Down, function()
+scope:connect(target.InputBegan, function(input)
+if pressesIn(input) then
 Motion.tween(scale, "fast", { Scale = 0.92 })
+end
 end)
-scope:connect(target.MouseButton1Up, settle)
+scope:connect(target.InputEnded, function(input)
+if pressesIn(input) then
+settle()
+end
+end)
 scope:connect(target.Activated, press)
 end
 return button
@@ -1157,7 +1167,7 @@ Size = UDim2.fromOffset(0, 20),
 AutomaticSize = Enum.AutomaticSize.X,
 AnchorPoint = Vector2.new(1, 0.5),
 Position = UDim2.new(1, -8, 0.5, 0),
-TextSize = 11,
+TextSize = 12,
 Weight = "medium",
 Visible = false,
 Theme = { TextColor3 = "textMuted" },
@@ -2481,7 +2491,7 @@ Create.new("TextLabel", {
 Name = "Time",
 Size = UDim2.fromOffset(0, 16),
 AutomaticSize = Enum.AutomaticSize.X,
-TextSize = 11,
+TextSize = 12,
 LayoutOrder = 2,
 Text = NoticeCenter.ago(os.time() - entry.at),
 Theme = { TextColor3 = "textMuted" },
@@ -3926,7 +3936,7 @@ if part == "padding" then
 instance.PaddingTop = UDim.new(0, Tokens.density.rowPadding)
 instance.PaddingBottom = instance.PaddingTop
 elseif part == "height" then
-instance.MinSize = Vector2.new(0, Tokens.rowHeight())
+instance.MinSize = Vector2.new(0, Tokens.rowMinimum())
 end
 end)
 end
@@ -4718,7 +4728,7 @@ Name = "Tier",
 Size = UDim2.fromScale(0, 1),
 AutomaticSize = Enum.AutomaticSize.X,
 Text = window:GetTier(),
-TextSize = 11,
+TextSize = 12,
 Weight = "medium",
 LayoutOrder = 1,
 Theme = { TextColor3 = if paid then "onAccent" else "textMuted" },
@@ -5312,7 +5322,7 @@ self.matchChip = Create.new("TextLabel", {
 Name = "Matches",
 Size = UDim2.fromOffset(0, 18),
 AutomaticSize = Enum.AutomaticSize.X,
-TextSize = 11,
+TextSize = 12,
 Weight = "bold",
 LayoutOrder = 2,
 BackgroundTransparency = 0.82,
@@ -6928,10 +6938,10 @@ if mark ~= nil and mark ~= false then
 local dot = mark == true or style == "Rail" or style == "Dock"
 local pill = Create.new("TextLabel", {
 Name = "Badge",
-Size = if dot then UDim2.fromOffset(8, 8) else UDim2.fromOffset(0, 16),
+Size = if dot then UDim2.fromOffset(8, 8) else UDim2.fromOffset(0, 18),
 AutomaticSize = if dot then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 Text = if dot then "" else tostring(mark),
-TextSize = 10,
+TextSize = 12,
 Weight = "bold",
 ZIndex = 3,
 LayoutOrder = 3,
@@ -8835,6 +8845,52 @@ return math.clamp(math.floor(self.options.SidebarWidth), 150, 280)
 end
 return LANES[style]
 end
+function Window:fitStrip(list, scope)
+local layout = list:FindFirstChildOfClass("UIListLayout")
+local folded, full = false, 0
+local function reveal()
+local open = self.selected and self.selected.button
+if not open or list.AbsoluteSize.X <= 0 then
+return
+end
+local left = open.AbsolutePosition.X - list.AbsolutePosition.X + list.CanvasPosition.X
+local right = left + open.AbsoluteSize.X
+if right > list.CanvasPosition.X + list.AbsoluteSize.X then
+list.CanvasPosition = Vector2.new(right - list.AbsoluteSize.X + 8, 0)
+elseif left < list.CanvasPosition.X then
+list.CanvasPosition = Vector2.new(math.max(left - 8, 0), 0)
+end
+end
+local function apply()
+for _, tab in self.tabs do
+if tab.button and tab.Icon then
+tab.buttonLabel.Visible = not folded or tab == self.selected
+end
+end
+task.defer(function()
+if not scope.cleaned then
+reveal()
+end
+end)
+end
+local function measure()
+if list.AbsoluteSize.X <= 0 then
+return
+end
+if not folded then
+full = layout.AbsoluteContentSize.X + 16
+end
+local needed = full > list.AbsoluteSize.X
+if needed ~= folded then
+folded = needed
+apply()
+end
+end
+scope:connect(list:GetPropertyChangedSignal("AbsoluteSize"), measure)
+scope:connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"), measure)
+scope:connect(self.TabChanged, apply)
+measure()
+end
 function Window:buildNav()
 if self.navScope then
 self.scope:release(self.navScope)
@@ -8930,6 +8986,9 @@ end
 if self.tabOrder then
 TabOrder.attach(self, tab, scope, self:lane(style) ~= nil)
 end
+end
+if style == "Top" then
+self:fitStrip(list, scope)
 end
 self.chipHolder:ClearAllChildren()
 Create.list(self.chipHolder, "Horizontal", 0)
@@ -12656,6 +12715,9 @@ end
 function Tokens.text(size)
 return math.round(size * Tokens.textScale)
 end
+function Tokens.rowMinimum()
+return math.max(Tokens.rowHeight() - 2 * Tokens.density.rowPadding, 0)
+end
 function Tokens.rowHeight()
 local height = Tokens.density.rowHeight
 return if Tokens.touch then math.max(height, 44) else height
@@ -13306,12 +13368,13 @@ local Banner = {}
 function Banner.new(container, options)
 local row = Row.new(container, options, { bare = true, compact = true })
 local handle, scope = row.handle, row.scope
-local height = math.clamp(tonumber(options.Height) or 132, 72, 320)
+local height = math.clamp(tonumber(options.Height) or (if options.Image then 132 else 72), 72, 320)
 local card = Create.new("Frame", {
 Name = "Banner",
 Size = UDim2.new(1, 0, 0, height),
 ClipsDescendants = true,
-Theme = { BackgroundColor3 = "raised" },
+BackgroundTransparency = if options.Image then 0 else 1,
+Theme = if options.Image then { BackgroundColor3 = "raised" } else nil,
 Parent = row.content,
 })
 Create.corner(10, card)
@@ -13320,14 +13383,6 @@ if options.Image then
 picture = Create.new("ImageLabel", { Name = "Picture", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Crop, Parent = card })
 Create.corner(10, picture)
 Icons.apply(picture, options.Image)
-else
-local tint = Create.new("Frame", { Name = "Tint", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.82, Theme = { BackgroundColor3 = "accent" }, Parent = card })
-Create.corner(10, tint)
-Create.new("UIGradient", {
-Rotation = 20,
-Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.7) }),
-Parent = tint,
-})
 end
 local shade = Create.new("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = if picture then 0.15 else 1, ZIndex = 2, Parent = card })
 Create.corner(10, shade)
@@ -13336,12 +13391,13 @@ Rotation = 90,
 Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.75), NumberSequenceKeypoint.new(1, 0) }),
 Parent = shade,
 })
+local inset, foot = if options.Image then 16 else 0, if options.Image then 14 else 8
 local words = Create.new("Frame", {
 Name = "Words",
-Size = UDim2.new(1, -32, 0, 0),
+Size = UDim2.new(1, -2 * inset, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 AnchorPoint = Vector2.new(0, 1),
-Position = UDim2.new(0, 16, 1, -14),
+Position = UDim2.new(0, inset, 1, -foot),
 ZIndex = 3,
 Parent = card,
 })
@@ -13385,7 +13441,7 @@ Name = "Button",
 Size = UDim2.fromOffset(0, row.reach + 4),
 AutomaticSize = Enum.AutomaticSize.X,
 AnchorPoint = Vector2.new(1, 1),
-Position = UDim2.new(1, -16, 1, -14),
+Position = UDim2.new(1, -inset, 1, -foot),
 Text = settings.Title or "Open",
 TextSize = 13,
 Weight = "medium",
@@ -13407,18 +13463,19 @@ if width <= 0 then
 return
 end
 local buttonWidth = if button then button.AbsoluteSize.X / scale else 0
-local beside = width - 32 - buttonWidth - 12
+local beside = width - 2 * inset - buttonWidth - 12
 local stacked = button ~= nil and beside < 180
-local room = if button and not stacked then beside else width - 32
+local room = if button and not stacked then beside else width - 2 * inset
 title.Size = UDim2.new(0, room, 0, 0)
 text.Size = UDim2.new(0, room, 0, 0)
 local below = if stacked then button.AbsoluteSize.Y / scale + 10 else 0
-words.Position = UDim2.new(0, 16, 1, -14 - below)
+words.Position = UDim2.new(0, inset, 1, -foot - below)
 if button then
 button.AnchorPoint = if stacked then Vector2.new(0, 1) else Vector2.new(1, 1)
-button.Position = if stacked then UDim2.new(0, 16, 1, -14) else UDim2.new(1, -16, 1, -14)
+button.Position = if stacked then UDim2.new(0, inset, 1, -foot) else UDim2.new(1, -inset, 1, -foot)
 end
-local needed = math.ceil(16 + words.AbsoluteSize.Y / scale + 14 + below)
+local top = if options.Image then 16 else foot
+local needed = math.ceil(top + words.AbsoluteSize.Y / scale + foot + below)
 card.Size = UDim2.new(1, 0, 0, math.max(height, needed))
 end
 scope:connect(card:GetPropertyChangedSignal("AbsoluteSize"), fit)
@@ -16409,7 +16466,7 @@ local rarityLabel = Create.new("TextLabel", {
 Name = "RarityName",
 Size = UDim2.new(1, -12, 0, 14),
 Position = UDim2.new(0, 6, 1, -19),
-TextSize = 11,
+TextSize = 12,
 TextTruncate = Enum.TextTruncate.AtEnd,
 Text = if item.Rarity then Strings.get(tostring(item.Rarity)) else "",
 Theme = { TextColor3 = role or "textMuted" },
@@ -16427,7 +16484,7 @@ Size = UDim2.fromOffset(0, 18),
 AutomaticSize = Enum.AutomaticSize.X,
 AnchorPoint = Vector2.new(1, 0),
 Position = UDim2.new(1, -6, 0, 6),
-TextSize = 11,
+TextSize = 12,
 Weight = "bold",
 Text = "x" .. tostring(item.Count),
 Theme = { BackgroundColor3 = "surface", TextColor3 = "text" },
@@ -17782,7 +17839,7 @@ Create.new("TextLabel", {
 Name = "User",
 Size = UDim2.new(1, 0, 0, 14),
 Text = "@" .. player.Name,
-TextSize = 11,
+TextSize = 12,
 LayoutOrder = 1,
 TextTruncate = Enum.TextTruncate.AtEnd,
 Theme = { TextColor3 = "textMuted" },
@@ -17914,8 +17971,18 @@ local marks = {}
 local size = if row.library.touch then 30 else 22
 local holder = Create.new("Frame", { Name = "Rating", Size = UDim2.fromOffset(0, size), AutomaticSize = Enum.AutomaticSize.X, Parent = row.slot })
 Create.list(holder, "Horizontal", 2)
+local score = Create.new("TextLabel", {
+Name = "Score",
+Size = UDim2.fromOffset(40, size),
+LayoutOrder = max + 1,
+TextSize = 12,
+TextXAlignment = Enum.TextXAlignment.Right,
+Theme = { TextColor3 = "textMuted" },
+Parent = holder,
+})
 local function draw()
 local shown = preview or value
+score.Text = `{shown} / {max}`
 for index, mark in marks do
 local on = index <= shown
 Theme.bind(mark.glyph, "ImageColor3", if on then "warning" else "stroke")
@@ -18312,10 +18379,10 @@ role = BADGES[text] or "accent"
 end
 local pill = Create.new("TextLabel", {
 Name = "Badge",
-Size = UDim2.fromOffset(0, 16),
+Size = UDim2.fromOffset(0, 18),
 AutomaticSize = Enum.AutomaticSize.X,
 Text = string.upper(text),
-TextSize = 10,
+TextSize = 12,
 Weight = "bold",
 LayoutOrder = 2,
 BackgroundTransparency = 0.82,
@@ -18396,7 +18463,7 @@ local padding = Create.padding(content, 12, if layout.compact then 4 else Tokens
 Create.list(content, "Vertical", 8, { VerticalAlignment = Enum.VerticalAlignment.Center })
 if not layout.compact then
 padding:SetAttribute("HalcyonDensity", "padding")
-local minimum = Create.new("UISizeConstraint", { MinSize = Vector2.new(0, Tokens.rowHeight()), Parent = content })
+local minimum = Create.new("UISizeConstraint", { MinSize = Vector2.new(0, Tokens.rowMinimum()), Parent = content })
 minimum:SetAttribute("HalcyonDensity", "height")
 end
 local row = {
@@ -19323,8 +19390,8 @@ local Create = import("Core/Create")
 local Row = import("Elements/Row")
 local Styles = import("Core/Styles")
 local Theme = import("Core/Theme")
-Styles.register("Stat", "Card", { fill = true })
 Styles.register("Stat", "Plain", {})
+Styles.register("Stat", "Card", { fill = true })
 local Stat = {}
 local function changeRole(text, kind)
 if kind then

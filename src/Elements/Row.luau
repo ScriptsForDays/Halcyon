@@ -34,10 +34,10 @@ function Row.badge(parent, badge)
 	end
 	local pill = Create.new("TextLabel", {
 		Name = "Badge",
-		Size = UDim2.fromOffset(0, 16),
+		Size = UDim2.fromOffset(0, 18),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = string.upper(text),
-		TextSize = 10,
+		TextSize = 12,
 		Weight = "bold",
 		LayoutOrder = 2,
 		BackgroundTransparency = 0.82,
@@ -127,7 +127,7 @@ function Row.new(container, options, layout)
 	if not layout.compact then
 		-- Tagged so a later Spacing setting can retune the row.
 		padding:SetAttribute("HalcyonDensity", "padding")
-		local minimum = Create.new("UISizeConstraint", { MinSize = Vector2.new(0, Tokens.rowHeight()), Parent = content })
+		local minimum = Create.new("UISizeConstraint", { MinSize = Vector2.new(0, Tokens.rowMinimum()), Parent = content })
 		minimum:SetAttribute("HalcyonDensity", "height")
 	end
 

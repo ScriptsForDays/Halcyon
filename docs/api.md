@@ -282,7 +282,7 @@ Every element is created on a tab or section and returns a handle.
 | `DatePicker` | `Default` (`{ Year, Month, Day, Hour, Minute }`), `Time`, `WeekStart`; `GetTimestamp()` | that table |
 | `Segmented` | `Values`, `Default`, `Stacked` | one of `Values` |
 | `Stepper` | `Min`, `Max`, `Step`, `Default`, `Suffix`, `Drag` (drag the number sideways; on by default) | number |
-| `Rating` | `Max` *(default 5)*, `Default`, `Icon`, `AllowNone` | number |
+| `Rating` | `Max` *(default 5)*, `Default`, `Icon`, `AllowNone`; the number shows beside the icons | number |
 | `Progress` | `Value`, `Max` *(default 100)*, `Suffix` | number |
 | `Status` | `Status` (the words), `Kind`, `Pulse`; `SetStatus(text, kind)` | the words |
 | `Countdown` | `Seconds` or `Ends` (an `os.time()`), `Done`, `Format`, `Callback` (at zero) | seconds left |
@@ -299,11 +299,11 @@ Every element is created on a tab or section and returns a handle.
 | `List` | `Values` (plain values or `{ Text, Value, Icon, Description }`), `Default`, `Multi`, `Search`, `Reorder` (drag the items into order), `Height` *(default 200, then it scrolls)* | one value; a list with `Multi`; every value in order with `Reorder` |
 | `Tags` | `Default` (a list), `Placeholder`, `Suggestions`, `Max`, `AllowDuplicates`. Enter adds what was typed; the × on a chip removes it | a list of words |
 | `PlayerList` | `Actions` (`{ Title, Icon, Callback(player) }` buttons on every row), `Search` *(default true)*, `ShowSelf`, `Selectable`, `Height` *(default 240)*. Follows players joining and leaving | the picked player's name with `Selectable` |
-| `Stat` | `Value`, `Unit`, `Change` (a leading `+` is green and `-` red, unless `Kind` is `"good"`, `"bad"` or `"neutral"`), `Icon`, `Style` (`"Card"` or `"Plain"`); `SetUnit(text)`, `SetChange(text, kind)` | the value |
+| `Stat` | `Value`, `Unit`, `Change` (a leading `+` is green and `-` red, unless `Kind` is `"good"`, `"bad"` or `"neutral"`), `Icon`, `Style` (`"Plain"` by default, or `"Card"` for a tile); `SetUnit(text)`, `SetChange(text, kind)` | the value |
 | `Stats` | `Items` (`{ Title, Value, Unit, Change, Kind, Icon, Key }`), `Columns` *(default 3)*. As many tiles to a line as fit; `Set(key, value)`, `Get(key)`, `Items[key]` | none |
 | `Graph` | `Values`, `Max` (how many it keeps, *default 40*), `Min` and `Ceiling` (a fixed range; otherwise it fits the values), `Height` *(default 80)*, `Suffix` or `Format` (for the newest value beside the title), `Role` (the colour), `Style` (`"Line"`, `"Area"` or `"Bars"`); `Push(value)`, `Clear()` | the values |
 | `Log` | `Height` *(default 180)*, `MaxLines` *(default 200)*, `Timestamps` *(default true)*, `EmptyText`; `Add(text, level)`, `Info(text)`, `Success(text)`, `Warn(text)`, `Error(text)`, `Clear()`. Has level filters and copy and clear buttons; follows new lines while scrolled to the bottom | every line as text |
-| `Banner` | `Text`, `Image` (any image source; without one it sits on a tint of the accent), `Height` *(default 132)*, `Button = { Title, Callback }`; `SetText(text)`, `SetImage(source)` | none |
+| `Banner` | `Text`, `Image` (any image source; without one it is plain words with no box), `Height` *(default 132, or 72 without a picture)*, `Button = { Title, Callback }`; `SetText(text)`, `SetImage(source)` | none |
 
 ### Notes
 

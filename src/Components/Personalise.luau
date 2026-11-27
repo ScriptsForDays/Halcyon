@@ -83,7 +83,7 @@ function Personalise.apply(window, key, value)
 					instance.PaddingTop = UDim.new(0, Tokens.density.rowPadding)
 					instance.PaddingBottom = instance.PaddingTop
 				elseif part == "height" then
-					instance.MinSize = Vector2.new(0, Tokens.rowHeight())
+					instance.MinSize = Vector2.new(0, Tokens.rowMinimum())
 				end
 			end)
 		end

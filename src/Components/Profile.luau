@@ -217,7 +217,7 @@ function Profile.card(window, scope, parent)
 			Size = UDim2.fromScale(0, 1),
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = window:GetTier(),
-			TextSize = 11,
+			TextSize = 12,
 			Weight = "medium",
 			LayoutOrder = 1,
 			Theme = { TextColor3 = if paid then "onAccent" else "textMuted" },

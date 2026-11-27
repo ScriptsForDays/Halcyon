@@ -65,6 +65,12 @@ function Tokens.text(size)
 	return math.round(size * Tokens.textScale)
 end
 
+-- The least height of a row's contents. A UISizeConstraint on a padded frame
+-- does not count the padding, so it is taken off here.
+function Tokens.rowMinimum()
+	return math.max(Tokens.rowHeight() - 2 * Tokens.density.rowPadding, 0)
+end
+
 function Tokens.rowHeight()
 	local height = Tokens.density.rowHeight
 	return if Tokens.touch then math.max(height, 44) else height

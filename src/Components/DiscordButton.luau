@@ -74,6 +74,11 @@ function DiscordButton.open(link)
 	return if Env.copy(link) then "copied" else false
 end
 
+local function pressesIn(input)
+	local kind = input.UserInputType
+	return kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch or input.KeyCode == Enum.KeyCode.ButtonA
+end
+
 -- Draws the button in `parent`, with `settings.Label` as words beside it
 -- that press the same way. `report(how, link)` tells the player what
 -- happened ("opened", "copied" or false), in whatever place suits the caller.
@@ -150,10 +155,16 @@ function DiscordButton.new(scope, parent, settings, report)
 			hovered = false
 			settle()
 		end)
-		scope:connect(target.MouseButton1Down, function()
-			Motion.tween(scale, "fast", { Scale = 0.92 })
+		scope:connect(target.InputBegan, function(input)
+			if pressesIn(input) then
+				Motion.tween(scale, "fast", { Scale = 0.92 })
+			end
 		end)
-		scope:connect(target.MouseButton1Up, settle)
+		scope:connect(target.InputEnded, function(input)
+			if pressesIn(input) then
+				settle()
+			end
+		end)
 		scope:connect(target.Activated, press)
 	end
 	return button

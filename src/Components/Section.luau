@@ -427,7 +427,7 @@ function Section:setMatches(count)
 			Name = "Matches",
 			Size = UDim2.fromOffset(0, 18),
 			AutomaticSize = Enum.AutomaticSize.X,
-			TextSize = 11,
+			TextSize = 12,
 			Weight = "bold",
 			LayoutOrder = 2,
 			BackgroundTransparency = 0.82,

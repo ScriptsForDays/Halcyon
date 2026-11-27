@@ -139,6 +139,10 @@ local function audit(report, built, width)
 		local frame = entry.handle.Frame
 		if frame and frame.Parent and frame.Visible and frame.AbsoluteSize.Y > 0 then
 			local name = `[{width}] {entry.kind} {entry.label}`
+			-- With a mouse and default spacing, a bare switch row is 44 px.
+			if width == "wide" and entry.kind == "Toggle" and entry.label == "Switch" and math.abs(frame.AbsoluteSize.Y - 44) > 1 then
+				report(`{name}: a plain row is {math.floor(frame.AbsoluteSize.Y)} px, not 44`)
+			end
 			local limit = SHORT_KINDS[entry.kind]
 			if limit and frame.AbsoluteSize.Y > limit then
 				report(`{name}: row is {math.floor(frame.AbsoluteSize.Y)} px tall`)

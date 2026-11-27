@@ -110,14 +110,6 @@ local UPDATES: { { [string]: any } } = {
 }
 
 -- 4:05, or 1:04:05 past an hour.
-local function clockText(seconds)
-	seconds = math.floor(seconds)
-	if seconds >= 3600 then
-		return string.format("%d:%02d:%02d", seconds // 3600, seconds // 60 % 60, seconds % 60)
-	end
-	return string.format("%d:%02d", seconds // 60, seconds % 60)
-end
-
 -- What each notice look says when the Looks tab shows it.
 local NOTICE_SAMPLES = {
 	Default = { Title = "Auto farm on", Content = "Collecting in the Forest.", Kind = "success" },
@@ -159,21 +151,19 @@ local function buildDashboard(hub)
 	-- The one section with its own moving background: a light that follows
 	-- the pointer. It can also float over the game while the hub is hidden.
 	local Session = Dashboard:Section({
-		Title = "Session",
-		Icon = "clock",
+		Title = "Network and memory",
+		Icon = "cpu",
 		PopOut = true,
 		Background = { Kind = "Glow", Intensity = 0.55 },
 	})
 	local figures = Session:Stats({
-		Columns = 4,
+		Columns = 3,
 		Items = {
-			{ Title = "FPS", Value = 0, Key = "fps", Icon = "gauge" },
-			{ Title = "Ping", Value = 0, Unit = "ms", Key = "ping", Icon = "wifi" },
 			{ Title = "Memory", Value = 0, Unit = "MB", Key = "memory", Icon = "cpu" },
-			{ Title = "Players", Value = #Players:GetPlayers(), Key = "players", Icon = "users" },
+			{ Title = "Received", Value = 0, Unit = "KB/s", Key = "received", Icon = "download" },
+			{ Title = "Sent", Value = 0, Unit = "KB/s", Key = "sent", Icon = "upload" },
 		},
 	})
-	local playtime = Session:Stat({ Title = "Time in game", Value = clockText(time()), Icon = "timer", Style = "Plain" })
 
 	local Performance = Dashboard:Section({ Title = "Performance", Icon = "activity", Side = "Right" })
 	local frameGauge = Performance:Gauge({
@@ -238,21 +228,17 @@ local function buildDashboard(hub)
 		local fps = math.round(frames / (now - since))
 		local ping = math.round(player:GetNetworkPing() * 1000)
 		frames, since = 0, now
-		figures:Set("fps", fps)
-		figures:Set("ping", ping)
 		figures:Set("memory", math.round(Stats:GetTotalMemoryUsageMb()))
+		figures:Set("received", math.round(Stats.DataReceiveKbps))
+		figures:Set("sent", math.round(Stats.DataSendKbps))
 		frameGraph:Push(fps)
 		frameGauge:Set(math.min(fps, 60))
 		pingGraph:Push(ping)
-		playtime:Set(clockText(time()))
 	end))
 	table.insert(hub.connections, Players.PlayerAdded:Connect(function(joined)
-		figures:Set("players", #Players:GetPlayers())
 		hub.note(joined.DisplayName .. " joined")
 	end))
-	-- PlayerRemoving fires while the player is still in the list.
 	table.insert(hub.connections, Players.PlayerRemoving:Connect(function(leaving)
-		figures:Set("players", #Players:GetPlayers() - 1)
 		hub.note(leaving.DisplayName .. " left")
 	end))
 
@@ -1026,10 +1012,9 @@ function start(look)
 		-- false hides them; nil keeps the defaults below.
 		Logo = if look.Logo == false then false else nil,
 		Icon = if look.Icon == false then false else "layers",
-		-- Any image works here: an asset id, a workspace file or a URL. URLs
-		-- and files need an executor with getcustomasset; Studio shows the
-		-- fallback icon instead.
-		TopbarImage = if look.TopbarImage == false then false else "https://i.insider.com/602ee9ced3ad27001837f2ac?width=700",
+		-- true shows the hub's Icon as a picture. Any image works too: an asset
+		-- id, or a workspace file or URL on executors with getcustomasset.
+		TopbarImage = look.TopbarImage ~= false,
 		Title = "Halcyon",
 		Subtitle = "Example hub",
 		Version = "v2.3.1",

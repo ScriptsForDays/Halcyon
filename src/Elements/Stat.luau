@@ -5,8 +5,8 @@ local Theme = require("../Core/Theme")
 
 -- Looks for a metric tile (kind "Stat"): Card sits on its own fill, Plain
 -- on the section.
-Styles.register("Stat", "Card", { fill = true })
 Styles.register("Stat", "Plain", {})
+Styles.register("Stat", "Card", { fill = true })
 
 local Stat = {}
 

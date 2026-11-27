@@ -33,7 +33,8 @@ window:SetPersonal("Radius", "Default")
 Stub.equal(corner.CornerRadius.Offset, 10, "and put it back")
 local minimum = Stub.byName(toggle.Frame, "Content"):FindFirstChildOfClass("UISizeConstraint")
 window:SetPersonal("Density", "Spacious")
-Stub.equal(minimum.MinSize.Y, 52, "spacious rows are taller")
+local pad = minimum.Parent:FindFirstChildOfClass("UIPadding")
+Stub.equal(minimum.MinSize.Y + pad.PaddingTop.Offset + pad.PaddingBottom.Offset, 52, "spacious rows are taller")
 window:SetPersonal("Density", "Default")
 
 -- Font, transparency and notice position.

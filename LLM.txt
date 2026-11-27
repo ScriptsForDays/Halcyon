@@ -417,7 +417,7 @@ Each entry: what it is for, when not to use it, options with defaults, value and
 
 ### Rating
 - For: a small level choice shown as icons (1-5 strength).
-- Options: `Max` [5], `Default` [0], `Icon` ["star"], `AllowNone`.
+- Options: `Max` [5], `Default` [0], `Icon` ["star"], `AllowNone`. The number shows beside the icons.
 - Value: number.
 
 ### Progress
@@ -492,7 +492,7 @@ Each entry: what it is for, when not to use it, options with defaults, value and
 
 ### Stat and Stats
 - For: figures the player reads at a glance (FPS, ping, coins per hour, session time).
-- `Stat({ Title, Value, Unit, Change, Kind, Icon, Style = "Card" | "Plain" })`: `Set(value)`, `SetUnit(text)`, `SetChange(text, kind)`. A Change starting with + is green and - red unless Kind is "good", "bad" or "neutral".
+- `Stat({ Title, Value, Unit, Change, Kind, Icon, Style = "Plain" | "Card" })` (Plain unless you ask for a tile): `Set(value)`, `SetUnit(text)`, `SetChange(text, kind)`. A Change starting with + is green and - red unless Kind is "good", "bad" or "neutral".
 - `Stats({ Items = { { Title, Value, Unit, Change, Kind, Icon, Key } }, Columns = 3 })`: a grid, as many to a line as fit; `Set(key, value)`, `Get(key)`, `Items[key]`.
 - Mistakes: updating every frame (once a second is plenty).
 
@@ -535,7 +535,7 @@ Each entry: what it is for, when not to use it, options with defaults, value and
 
 ### Banner
 - For: an announcement or a game's art at the top of a tab.
-- Options: `Title`, `Text`, `Image` (any image source; without one it sits on an accent tint), `Height` [132], `Button = { Title, Callback }`. Narrow, the button drops under the words.
+- Options: `Title`, `Text`, `Image` (any image source; without one it is plain words with no box), `Height` [132, or 72 without a picture], `Button = { Title, Callback }`. Narrow, the button drops under the words.
 - Methods: `SetText`, `SetImage`.
 
 ## Recipes

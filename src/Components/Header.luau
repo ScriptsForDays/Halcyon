@@ -135,7 +135,7 @@ function Header.searchBox(window, scope, parent, size)
 		AutomaticSize = Enum.AutomaticSize.X,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
-		TextSize = 11,
+		TextSize = 12,
 		Weight = "medium",
 		Visible = false,
 		Theme = { TextColor3 = "textMuted" },

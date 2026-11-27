@@ -1226,6 +1226,57 @@ end
 
 -- Rebuilds the tab buttons for the active style. The pages, the selected tab
 -- and every element value stay as they are; only the navigation is redrawn.
+-- When the names on the top strip don't fit, every tab but the open one folds
+-- to its icon, so no name is ever cut off. Tabs without an icon keep theirs.
+function Window:fitStrip(list, scope)
+	local layout = list:FindFirstChildOfClass("UIListLayout")
+	-- `full` is the width with every name showing; only measured while they do,
+	-- or folding would make room, unfold, and fold again without end.
+	local folded, full = false, 0
+	local function reveal()
+		local open = self.selected and self.selected.button
+		if not open or list.AbsoluteSize.X <= 0 then
+			return
+		end
+		local left = open.AbsolutePosition.X - list.AbsolutePosition.X + list.CanvasPosition.X
+		local right = left + open.AbsoluteSize.X
+		if right > list.CanvasPosition.X + list.AbsoluteSize.X then
+			list.CanvasPosition = Vector2.new(right - list.AbsoluteSize.X + 8, 0)
+		elseif left < list.CanvasPosition.X then
+			list.CanvasPosition = Vector2.new(math.max(left - 8, 0), 0)
+		end
+	end
+	local function apply()
+		for _, tab in self.tabs do
+			if tab.button and tab.Icon then
+				tab.buttonLabel.Visible = not folded or tab == self.selected
+			end
+		end
+		task.defer(function()
+			if not scope.cleaned then
+				reveal()
+			end
+		end)
+	end
+	local function measure()
+		if list.AbsoluteSize.X <= 0 then
+			return
+		end
+		if not folded then
+			full = layout.AbsoluteContentSize.X + 16
+		end
+		local needed = full > list.AbsoluteSize.X
+		if needed ~= folded then
+			folded = needed
+			apply()
+		end
+	end
+	scope:connect(list:GetPropertyChangedSignal("AbsoluteSize"), measure)
+	scope:connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"), measure)
+	scope:connect(self.TabChanged, apply)
+	measure()
+end
+
 function Window:buildNav()
 	if self.navScope then
 		self.scope:release(self.navScope)
@@ -1326,6 +1377,9 @@ function Window:buildNav()
 		if self.tabOrder then
 			TabOrder.attach(self, tab, scope, self:lane(style) ~= nil)
 		end
+	end
+	if style == "Top" then
+		self:fitStrip(list, scope)
 	end
 
 	self.chipHolder:ClearAllChildren()
