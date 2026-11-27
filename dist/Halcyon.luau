@@ -11229,7 +11229,8 @@ instance[property] = value
 end
 return nil
 end
-local tween = TweenService:Create(instance, TIMINGS[timing], goals)
+local tweenInfo = if type(timing) == "string" then TIMINGS[timing] else timing
+local tween = TweenService:Create(instance, tweenInfo, goals)
 tween:Play()
 return tween
 end

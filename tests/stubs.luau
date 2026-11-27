@@ -871,7 +871,11 @@ function Methods:GetService(name)
 	return services[name]
 end
 
-function Methods:Create(target, _, goals)
+function Methods:Create(target, info, goals)
+	-- Roblox rejects anything but a TweenInfo here.
+	if typeof(info) ~= "TweenInfo" then
+		error("Argument 2 missing or nil", 2)
+	end
 	local tween = newInstance("Tween")
 	rawset(tween, "target", target)
 	rawset(tween, "goals", goals)

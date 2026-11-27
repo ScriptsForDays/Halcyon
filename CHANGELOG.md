@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- A `Hold` button can be held with gamepad A or Enter while it is selected. Before, only mouse and touch worked.
+- `Hold` buttons run again. The fill passed a `TweenInfo` where a timing name was expected, Roblox threw, and the hold never finished with any input.
+- A `Hold` button can be held with gamepad A or Enter while it is selected.
 - The `Keybind` on a `Hold` button now has to be held as well. A tap used to run it at once.
 - Disabled and locked rows can no longer be used with Enter or gamepad A. The cover only stopped mouse and touch.
 

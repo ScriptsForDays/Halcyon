@@ -13,7 +13,9 @@ local TIMINGS = {
 
 local Motion = { reduced = false }
 
--- A nil timing applies the goals at once, for the first draw of a control.
+-- `timing` is a name from TIMINGS, or a TweenInfo for a length that depends on
+-- the caller, such as a hold. nil applies the goals at once, for the first
+-- draw of a control.
 function Motion.tween(instance, timing, goals)
 	if Motion.reduced or not timing then
 		for property, value in goals do
@@ -21,7 +23,8 @@ function Motion.tween(instance, timing, goals)
 		end
 		return nil
 	end
-	local tween = TweenService:Create(instance, TIMINGS[timing], goals)
+	local tweenInfo = if type(timing) == "string" then TIMINGS[timing] else timing
+	local tween = TweenService:Create(instance, tweenInfo, goals)
 	tween:Play()
 	return tween
 end
