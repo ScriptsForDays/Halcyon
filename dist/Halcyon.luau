@@ -3388,6 +3388,7 @@ arc = Arc.new(card, {
 Thickness = 2,
 Role = kind.role,
 Radius = if isle or compact then -1 elseif snack then 10 else RADIUS,
+Pill = compact,
 Even = true,
 ZIndex = 4,
 })
@@ -3987,7 +3988,8 @@ each(window, function(instance)
 local base = instance:GetAttribute("HalcyonRadius")
 if base and instance:IsA("UICorner") then
 local radius = Tokens.corner(base)
-instance.CornerRadius = if radius < 0 then UDim.new(1, 0) else UDim.new(0, radius)
+local inset = instance:GetAttribute("HalcyonInset") or 0
+instance.CornerRadius = if radius < 0 then UDim.new(1, 0) else UDim.new(0, math.max(radius - inset, 0))
 end
 end)
 else
@@ -9832,6 +9834,7 @@ end
 modules["Core/Arc"] = function()
 local Create = import("Core/Create")
 local Theme = import("Core/Theme")
+local Tokens = import("Core/Tokens")
 local Arc = {}
 Arc.__index = Arc
 local STEP = NumberSequence.new({
@@ -9844,6 +9847,7 @@ function Arc.new(parent, options)
 options = options or {}
 local thickness = options.Thickness or 2
 local radius = options.Radius or 0
+local pill = radius < 0 and options.Pill == true
 local self = setmetatable({ parent = parent, thickness = thickness, fraction = 1 }, Arc)
 self.even = if options.Even ~= nil then options.Even else radius >= 0
 self.frame = Create.new("Frame", {
@@ -9869,10 +9873,16 @@ Position = if left then UDim2.fromOffset(thickness, thickness) else UDim2.new(-1
 ZIndex = options.ZIndex,
 Parent = clip,
 })
-Create.new("UICorner", {
-CornerRadius = if radius < 0 then UDim.new(1, 0) else UDim.new(0, math.max(radius - thickness, 0)),
+local outer = if pill then Tokens.corner(-1) elseif radius >= 0 then Tokens.corner(radius) else -1
+local inner = if outer < 0 then 0 else math.max(outer - thickness, 0)
+local corner = Create.new("UICorner", {
+CornerRadius = if outer < 0 then UDim.new(1, 0) else UDim.new(0, inner),
 Parent = shape,
 })
+if radius >= 0 or pill then
+corner:SetAttribute("HalcyonRadius", radius)
+corner:SetAttribute("HalcyonInset", thickness)
+end
 local stroke = Create.new("UIStroke", {
 Thickness = thickness,
 Transparency = options.Transparency or 0,

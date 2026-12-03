@@ -813,6 +813,8 @@ local function show(library, state, toast)
 				Thickness = 2,
 				Role = kind.role,
 				Radius = if isle or compact then -1 elseif snack then 10 else RADIUS,
+				-- A compact card is a pill, and its outline must follow it.
+				Pill = compact,
 				Even = true,
 				ZIndex = 4,
 			})

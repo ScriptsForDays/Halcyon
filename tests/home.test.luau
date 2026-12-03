@@ -1,10 +1,13 @@
 -- The Home tab: placement, identity, game row, actions and figures.
 local Players = game:GetService("Players")
 
-rawget(game, "props").GameId = 77
-rawget(game, "props").JobId = "job-here"
-rawget(workspace, "props").DistributedGameTime = 125
-rawget(Players, "props").MaxPlayers = 30
+local gameProps: any = rawget(game :: any, "props")
+gameProps.GameId = 77
+gameProps.JobId = "job-here"
+local workspaceProps: any = rawget(workspace :: any, "props")
+workspaceProps.DistributedGameTime = 125
+local playersProps: any = rawget(Players :: any, "props")
+playersProps.MaxPlayers = 30
 
 Stub.productInfo = function()
 	return { Name = "Natural Disaster Survival" }
@@ -154,7 +157,8 @@ end
 
 local copy = buttonNamed(page, "Copy join")
 Stub.click(copy)
-Stub.check(Stub.clipboard ~= nil and string.find(Stub.clipboard, "job-here", 1, true) ~= nil, "Copy join puts this server's code on the clipboard")
+local copied = Stub.clipboard
+Stub.check(copied ~= nil and string.find(copied, "job-here", 1, true) ~= nil, "Copy join puts this server's code on the clipboard")
 
 Stub.advance(1.5)
 local figures = window.home.figures

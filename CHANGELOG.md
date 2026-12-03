@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Outlines follow the Radius setting. Under Sharp, a notice's countdown outline is square-cornered like its card instead of staying round, and it stays concentric with the card when Radius changes.
+
 ## 2.4.1
 
 - Home no longer calls the no-key tier a key: it read "Keyless key".

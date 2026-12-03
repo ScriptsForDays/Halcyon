@@ -73,7 +73,9 @@ function Personalise.apply(window, key, value)
 				local base = instance:GetAttribute("HalcyonRadius")
 				if base and instance:IsA("UICorner") then
 					local radius = Tokens.corner(base)
-					instance.CornerRadius = if radius < 0 then UDim.new(1, 0) else UDim.new(0, radius)
+					-- An outline's corner is inset by its stroke's width.
+					local inset = instance:GetAttribute("HalcyonInset") or 0
+					instance.CornerRadius = if radius < 0 then UDim.new(1, 0) else UDim.new(0, math.max(radius - inset, 0))
 				end
 			end)
 		else
