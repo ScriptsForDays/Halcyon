@@ -41,7 +41,7 @@ local UPDATES: { { [string]: any } } = {
 		Date = "27 Nov 2026",
 		Title = "Home says it right",
 		Summary = "Home no longer reads Keyless key for the tier that needs no key.",
-		Entries = { { Kind = "Fixed", Text = "Home names the no-key tier on its own." } },
+		Entries = { { Kind = "Fixed", Title = "Home names the no-key tier", Text = "A tier that needs no key shows its own name on Home, not \"Keyless key\"." } },
 	},
 	{
 		Version = "2.4.0",
@@ -49,10 +49,11 @@ local UPDATES: { { [string]: any } } = {
 		Title = "A Home screen and a tighter look",
 		Summary = "Window:Home() greets the player and puts the game one press away, rows are tighter, and big tabs build without stalling.",
 		Entries = {
-			{ Kind = "New", Text = "Window:Home() adds a first tab with your avatar, the game, rejoin, server hop and live figures." },
-			{ Kind = "New", Text = "Tabs given Build fill over a few frames, and Window:LoadGame runs a module for each game." },
-			{ Kind = "Improved", Text = "Rows are 44 px, stat tiles and plain banners lose their boxes, and narrow windows show tab icons." },
-			{ Kind = "Fixed", Text = "Hold buttons run again, disabled rows ignore Enter and gamepad, and the colour picker shows its hue." },
+			{ Kind = "New", Title = "Home screen", Text = "A ready first tab with your avatar, the game you are in, Rejoin, Server hop, Copy join and live figures. Anonymous mode hides your name and picture." },
+			{ Kind = "New", Title = "Large tabs build over frames", Text = "Give a tab a Build function and its rows fill in over a few frames instead of freezing the game. WhenBuilt tells you when every row exists." },
+			{ Kind = "New", Title = "One hub for many games", Text = "LoadGame runs the module for this place, then this game, then your Default. A downloaded module must come from https." },
+			{ Kind = "Improved", Title = "Tighter default look", Text = "Rows are 44 px instead of 60, stat tiles and plain banners lose their boxes, and a narrow window shows tab icons with its open tab named." },
+			{ Kind = "Fixed", Title = "Hold buttons work again", Text = "They run again and answer gamepad A and Enter. Disabled and locked rows ignore those keys too, and the colour picker shows its hue." },
 		},
 	},
 	{

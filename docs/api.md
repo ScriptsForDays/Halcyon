@@ -459,7 +459,7 @@ local Window = Halcyon:CreateWindow({
 Window:AddUpdate({ Version = "1.2.1", Entries = { { Kind = "Fixed", Text = "Crash on join" } } })
 ```
 
-Releases are ordered by version number (1.10 comes after 1.9), newest first; `Pinned = true` keeps one on top. Entry kinds are New, Improved, Fixed, Removed and Security; a plain string is New. The newest release is open, older ones are folded, and the tab carries a badge until the player opens it. Players can search and filter by kind. Looks: Timeline (default), Cards, Compact. `UpdateLog = false` builds nothing.
+Releases are ordered by version number (1.10 comes after 1.9), newest first; `Pinned = true` keeps one on top. Entry kinds are New, Improved, Fixed, Removed and Security; a plain string is New. Give an entry a `Title` (the feature's name) and a `Text` (what it does): the name sits above the description, in the Updates tab and the What's new card. The newest release is open, older ones are folded, and the tab carries a badge until the player opens it. Players can search and filter by kind. Looks: Timeline (default), Cards, Compact. `UpdateLog = false` builds nothing.
 
 ## New in 2.4
 

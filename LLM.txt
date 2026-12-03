@@ -864,7 +864,7 @@ UpdateLog = {
 	Popup = false, Search = true, Filters = true, ExpandAll = false,
 	Updates = {
 		{ Version = "1.2.0", Date = "12 Nov 2026", Title = "Auto farm", Summary = "…", Image = "rbxassetid://…", Pinned = false,
-			Entries = { { Kind = "New" | "Improved" | "Fixed" | "Removed" | "Security", Text = "…" }, "plain string = New" } },
+			Entries = { { Kind = "New" | "Improved" | "Fixed" | "Removed" | "Security", Title = "Feature name", Text = "What it does" }, "plain string = New" } },
 	},
 }
 Window:AddUpdate({ Version = "1.2.1", Entries = { { Kind = "Fixed", Text = "…" } } })

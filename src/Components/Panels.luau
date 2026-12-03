@@ -5,6 +5,7 @@
 local Create = require("../Core/Create")
 local Dialog = require("./Dialog")
 local Env = require("../Core/Env")
+local Hairline = require("../Core/Hairline")
 local Motion = require("../Core/Motion")
 local Strings = require("../Core/Strings")
 local Translate = require("../Core/Translate")
@@ -17,12 +18,16 @@ local TAGS = {
 	Security = "warning",
 }
 
+local ICONS = { New = "plus", Improved = "zap", Fixed = "wrench", Removed = "trash-2", Security = "shield-check" }
+local KINDS = { "New", "Improved", "Fixed", "Removed", "Security" }
+
 local Panels = {}
 
 -- A card laid over the window's body, taking every press under it.
 local function cover(window, name)
 	local veil = Create.new("TextButton", {
 		Name = name,
+		Text = "",
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 50,
 		BackgroundTransparency = 0.04,
@@ -102,6 +107,39 @@ function Panels.loading(window, options)
 	return loader
 end
 
+-- A kind's name in its colour, with a hairline running to the edge. The update
+-- log and the What's new card both draw their kinds this way.
+function Panels.kindLabel(parent, kind, role, icon)
+	local head = Create.new("Frame", {
+		Name = "Kind",
+		Size = UDim2.new(1, 0, 0, 16),
+		Parent = parent,
+	})
+	Create.list(head, "Horizontal", 10)
+	if icon then
+		Create.icon(icon, 14, role, head)
+	end
+	Create.new("TextLabel", {
+		Name = "Label",
+		Size = UDim2.fromOffset(0, 16),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = string.upper(kind),
+		TextSize = 12,
+		Weight = "bold",
+		LayoutOrder = 1,
+		Theme = { TextColor3 = role },
+		Parent = head,
+	})
+	local rule = Hairline.new("X", "stroke", {
+		Name = "Rule",
+		Size = UDim2.fromScale(0, 0),
+		LayoutOrder = 2,
+		Parent = head,
+	})
+	Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill, Parent = rule })
+	return head
+end
+
 -- A "What's new" card shown once for each version the player has not seen.
 -- Options: Version (required), Title, Entries ({ { Kind = "New" |
 -- "Improved" | "Fixed" | "Removed", Text } } or plain strings), Force
@@ -119,36 +157,63 @@ function Panels.changelog(window, options)
 	local shell = Dialog.shell(window.library, { Width = 400, Dismissible = true })
 	Dialog.heading(shell.card, options.Title or Strings.get("What's new in {version}", { version = version }), options.Icon or "bell")
 	local list = Create.new("Frame", { Name = "Entries", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = shell.card })
-	Create.list(list, "Vertical", 8)
-	for index, entry in options.Entries or {} do
-		local kind, text = "New", entry
+	Create.list(list, "Vertical", 14)
+	local groups = {}
+	for _, entry in options.Entries or {} do
+		local kind, text, title = "New", entry, nil
 		if type(entry) == "table" then
-			kind, text = entry.Kind or "New", entry.Text
+			kind, text, title = entry.Kind or "New", entry.Text, entry.Title
 		end
-		local item = Create.new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = index, Parent = list })
-		Create.list(item, "Horizontal", 8, { VerticalAlignment = Enum.VerticalAlignment.Top })
-		local role = TAGS[kind] or "accent"
-		local tag = Create.new("TextLabel", {
-			Size = UDim2.fromOffset(88, 18),
-			Text = string.upper(kind),
-			TextSize = 12,
-			Weight = "bold",
-			TextXAlignment = Enum.TextXAlignment.Center,
-			BackgroundTransparency = 0.82,
-			Theme = { BackgroundColor3 = role, TextColor3 = role },
-			Parent = item,
-		})
-		Create.corner(4, tag)
-		Create.new("TextLabel", {
-			Size = UDim2.fromScale(0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			TextWrapped = true,
-			TextSize = 13,
-			LayoutOrder = 1,
-			Text = tostring(text or ""),
-			Theme = { TextColor3 = "text" },
-			Parent = item,
-		}, { Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }) })
+		groups[kind] = groups[kind] or {}
+		table.insert(groups[kind], { text = text, title = title })
+	end
+	for index, kind in KINDS do
+		local items = groups[kind]
+		if items then
+			local role = TAGS[kind] or "accent"
+			local body = Create.new("Frame", {
+				Name = "Group",
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				LayoutOrder = index,
+				Parent = list,
+			})
+			Create.list(body, "Vertical", 10)
+			Panels.kindLabel(body, kind, role, ICONS[kind])
+			for itemIndex, change in items do
+				local text, title = change.text, change.title
+				local column = Create.new("Frame", {
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					LayoutOrder = itemIndex + 1,
+					Parent = body,
+				})
+				Create.list(column, "Vertical", 2)
+				if title then
+					Create.new("TextLabel", {
+						Size = UDim2.new(1, 0, 0, 0),
+						AutomaticSize = Enum.AutomaticSize.Y,
+						TextWrapped = true,
+						TextSize = 14,
+						Weight = "bold",
+						LayoutOrder = 1,
+						Text = tostring(title),
+						Theme = { TextColor3 = "text" },
+						Parent = column,
+					})
+				end
+				Create.new("TextLabel", {
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					TextWrapped = true,
+					TextSize = 13,
+					LayoutOrder = 2,
+					Text = tostring(text or ""),
+					Theme = { TextColor3 = if title then "textMuted" else "text" },
+					Parent = column,
+				})
+			end
+		end
 	end
 	local actions = Create.new("Frame", { Name = "Actions", Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 2, Parent = shell.card })
 	Create.list(actions, "Horizontal", 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
@@ -226,7 +291,7 @@ function Panels.state(tab, options)
 	local title = Create.new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 20),
 		Text = options.Title or (if failed then Strings.get("Something went wrong") else Strings.get("Nothing here yet")),
-		TextSize = 15,
+		TextSize = 16,
 		Weight = "bold",
 		TextXAlignment = Enum.TextXAlignment.Center,
 		LayoutOrder = 1,

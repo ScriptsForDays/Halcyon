@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Update entries take a `Title`, the feature's name, shown above its `Text` in the Updates tab and the What's new card.
+- Updates and the What's new card group changes under one label per kind, with a rule beside it. The release date and the changes line up with the release icon.
 - Outlines follow the Radius setting. Under Sharp, a notice's countdown outline is square-cornered like its card instead of staying round, and it stays concentric with the card when Radius changes.
 
 ## 2.4.1
