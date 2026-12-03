@@ -55,52 +55,41 @@ local function entriesOf(update)
 		if type(entry) == "string" then
 			table.insert(list, { Kind = "New", Text = entry })
 		elseif type(entry) == "table" and entry.Text then
-			table.insert(list, { Kind = if ROLES[entry.Kind] then entry.Kind else "New", Text = tostring(entry.Text) })
+			table.insert(list, { Kind = if ROLES[entry.Kind] then entry.Kind else "New", Title = if entry.Title then tostring(entry.Title) else nil, Text = tostring(entry.Text) })
 		end
 	end
 	return list
 end
 
--- One kind's changes inside a release: a tag with the count, then a line
--- per change. In the compact look each change is a single tagged line.
+-- The release header's icon sits this far in from the card's edge. Text in a
+-- release lines up with it.
+local HEADER_INSET = 14
+
+-- A row in a release adds its own padding on top of the section's. This takes
+-- that back out, so the text starts on the header icon's edge.
+local function alignWithHeader(frame, section)
+	local inner = section.rows:FindFirstChildOfClass("UIPadding")
+	local padding = frame:FindFirstChildOfClass("UIPadding")
+	if inner and padding then
+		padding.PaddingLeft = UDim.new(0, math.max(HEADER_INSET - inner.PaddingLeft.Offset, 0))
+		padding.PaddingRight = UDim.new(0, math.max(HEADER_INSET - inner.PaddingRight.Offset, 0))
+	end
+end
+
+-- One kind's changes inside a release: its label, then each change. In the
+-- compact look each change is a single tagged line.
 local function group(section, kind, items, compact)
 	local row = Row.new(section, { Title = "" }, { bare = true, compact = true })
 	local handle = row.handle
+	alignWithHeader(row.content, section)
 	local body = Create.new("Frame", { Name = "Group", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row.content })
-	Create.list(body, "Vertical", 6)
+	Create.list(body, "Vertical", 10)
 	local role = ROLES[kind]
 	if not compact then
-		local head = Create.new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 20), Parent = body })
-		Create.list(head, "Horizontal", 6)
-		Create.icon(ICONS[kind], 14, role, head)
-		Create.new("TextLabel", {
-			Name = "Kind",
-			Size = UDim2.fromScale(0, 1),
-			AutomaticSize = Enum.AutomaticSize.X,
-			Text = string.upper(kind),
-			TextSize = 12,
-			Weight = "bold",
-			LayoutOrder = 1,
-			Theme = { TextColor3 = role },
-			Parent = head,
-		})
-		local count = Create.new("TextLabel", {
-			Name = "Count",
-			Size = UDim2.fromOffset(0, 18),
-			AutomaticSize = Enum.AutomaticSize.X,
-			Text = tostring(#items),
-			TextSize = 12,
-			Weight = "bold",
-			LayoutOrder = 2,
-			BackgroundTransparency = 0.85,
-			Theme = { BackgroundColor3 = role, TextColor3 = role },
-			Parent = head,
-		})
-		Create.corner(-1, count)
-		Create.padding(count, 6, 0)
+		Panels.kindLabel(body, kind, role, ICONS[kind])
 	end
 	local words = {}
-	for index, text in items do
+	for index, item in items do
 		local line = Create.new("Frame", { Name = "Change", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = index + 1, Parent = body })
 		Create.list(line, "Horizontal", 8, { VerticalAlignment = Enum.VerticalAlignment.Top })
 		if compact then
@@ -116,26 +105,42 @@ local function group(section, kind, items, compact)
 				Parent = line,
 			})
 			Create.corner(4, tag)
-		else
-			local dot = Create.new("Frame", { Name = "Dot", Size = UDim2.fromOffset(5, 5), Position = UDim2.fromOffset(0, 7), Theme = { BackgroundColor3 = "textMuted" } })
-			local holder = Create.new("Frame", { Name = "Bullet", Size = UDim2.fromOffset(12, 18), Parent = line })
-			dot.Parent = holder
-			dot.Position = UDim2.fromOffset(4, 7)
-			Create.corner(-1, dot)
+		end
+		-- The feature name sits above what it does, when the entry has one.
+		local column = Create.new("Frame", {
+			Name = "Words",
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Parent = line,
+		}, { Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }) })
+		Create.list(column, "Vertical", 2)
+		if item.Title then
+			Create.new("TextLabel", {
+				Name = "Title",
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				TextWrapped = true,
+				TextSize = 14,
+				Weight = "bold",
+				LayoutOrder = 1,
+				Text = item.Title,
+				Theme = { TextColor3 = "text" },
+				Parent = column,
+			})
 		end
 		Create.new("TextLabel", {
 			Name = "Text",
-			Size = UDim2.fromScale(0, 0),
+			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			TextWrapped = true,
 			RichText = true,
 			TextSize = 13,
-			LayoutOrder = 1,
-			Text = text,
-			Theme = { TextColor3 = "text" },
-			Parent = line,
-		}, { Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }) })
-		table.insert(words, text)
+			LayoutOrder = 2,
+			Text = item.Text,
+			Theme = { TextColor3 = if item.Title then "textMuted" else "text" },
+			Parent = column,
+		})
+		table.insert(words, item.Title and (item.Title .. " " .. item.Text) or item.Text)
 	end
 	handle.SearchExtra = kind .. " " .. table.concat(words, " ")
 	handle.SearchText = string.lower(handle.SearchExtra)
@@ -249,17 +254,34 @@ function UpdateLog.build(window, settings)
 				Icon = if latest then "tag" else "clock",
 				IconColor = if latest then "accent" else nil,
 				Style = look.section,
-				Description = if #subtitle > 0 then table.concat(subtitle, "  \u{2014}  ") else nil,
 				Badge = if latest then Strings.get("Latest") elseif update.Pinned then Strings.get("Pinned") else nil,
 				Collapsed = not latest and settings.ExpandAll ~= true,
 			})
+			-- The section's own description starts 6 px left of the rows under it,
+			-- so the date and summary are drawn here, lined up with the changes.
+			if #subtitle > 0 then
+				local line = Create.new("TextLabel", {
+					Name = "Subtitle",
+					Size = UDim2.new(1, 0, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					TextWrapped = true,
+					TextSize = 12,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					LayoutOrder = 0,
+					Text = table.concat(subtitle, "  \u{2014}  "),
+					Theme = { TextColor3 = "textMuted" },
+					Parent = section.rows,
+				})
+				Create.padding(line, 0, 0, 0, 4)
+				alignWithHeader(line, section)
+			end
 			if update.Image then
 				section:Image({ Image = update.Image, Height = 120, Crop = true })
 			end
 			local byKind = {}
 			for _, entry in entriesOf(update) do
 				byKind[entry.Kind] = byKind[entry.Kind] or {}
-				table.insert(byKind[entry.Kind], entry.Text)
+				table.insert(byKind[entry.Kind], entry)
 			end
 			for _, kind in KINDS do
 				if byKind[kind] then
