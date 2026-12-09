@@ -954,6 +954,7 @@ Value: `{ { Name: string, CFrame: CFrame } }`.
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | `Button` | `string` | `"Continue"` | The wording on the button that closes the card. |
+| `Counts` | `boolean` | `true` | false leaves out the number beside each kind's heading. |
 | `Entries` | `{ string \| { Kind: string?, Title: string?, Text: string? } }` |  | The changes: plain strings, or { Kind, Title, Text } to group them by kind and name the feature. |
 | `Force` | `boolean` | `false` | true shows the card even when the player has already seen this version. |
 | `Icon` | `Image` | `"bell"` | The picture beside the heading. |

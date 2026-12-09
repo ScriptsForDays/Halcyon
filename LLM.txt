@@ -894,6 +894,7 @@ local notice = Window:Notify({
 UpdateLog = {
 	Title = "Updates", Icon = "clock", Group = "Info", Style = "Timeline" | "Cards" | "Compact",
 	Popup = false, Search = true, Filters = true, ExpandAll = false,
+	Counts = true, -- how many changes of each kind: beside each kind's heading, and as "4 new  1 fixed" under the release title, which still shows while the release is folded
 	Updates = {
 		{ Version = "1.2.0", Date = "12 Nov 2026", Title = "Auto farm", Summary = "…", Image = "rbxassetid://…", Pinned = false,
 			Entries = { { Kind = "New" | "Improved" | "Fixed" | "Removed" | "Security", Title = "Feature name", Text = "What it does" }, "plain string = New" } },
@@ -1898,6 +1899,7 @@ Value: `{ { Name: string, CFrame: CFrame } }`.
 | Option | Type | Default | What it does |
 |---|---|---|---|
 | `Button` | `string` | `"Continue"` | The wording on the button that closes the card. |
+| `Counts` | `boolean` | `true` | false leaves out the number beside each kind's heading. |
 | `Entries` | `{ string \| { Kind: string?, Title: string?, Text: string? } }` |  | The changes: plain strings, or { Kind, Title, Text } to group them by kind and name the feature. |
 | `Force` | `boolean` | `false` | true shows the card even when the player has already seen this version. |
 | `Icon` | `Image` | `"bell"` | The picture beside the heading. |

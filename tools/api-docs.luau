@@ -285,6 +285,7 @@ return {
 		Transparency = { "false leaves out the window transparency control.", default = "true" },
 	},
 	changelog = {
+		Counts = { "false leaves out the number beside each kind's heading.", default = "true" },
 		Button = { "The wording on the button that closes the card.", default = '"Continue"' },
 		Entries = { "The changes: plain strings, or { Kind, Title, Text } to group them by kind and name the feature." },
 		Force = { "true shows the card even when the player has already seen this version.", default = "false" },

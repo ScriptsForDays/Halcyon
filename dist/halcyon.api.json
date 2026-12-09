@@ -2008,6 +2008,12 @@
 				"type": "string"
 			},
 			{
+				"default": "true",
+				"doc": "false leaves out the number beside each kind's heading.",
+				"name": "Counts",
+				"type": "boolean"
+			},
+			{
 				"doc": "The changes: plain strings, or { Kind, Title, Text } to group them by kind and name the feature.",
 				"name": "Entries",
 				"type": "{ string | { Kind: string?, Title: string?, Text: string? } }"

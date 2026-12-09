@@ -59,7 +59,7 @@ end
 
 -- One kind's changes inside a release: its label, then each change. In the
 -- compact look each change is a single tagged line.
-local function group(section, kind, items, compact)
+local function group(section, kind, items, compact, counted)
 	local row = Row.new(section, { Title = "" }, { bare = true, compact = true })
 	local handle = row.handle
 	alignWithHeader(row.content, section)
@@ -67,7 +67,7 @@ local function group(section, kind, items, compact)
 	Create.list(body, "Vertical", 10)
 	local role = ROLES[kind]
 	if not compact then
-		Panels.kindLabel(body, kind, role, ICONS[kind])
+		Panels.kindLabel(body, kind, role, ICONS[kind], if counted then #items else nil)
 	end
 	local words = {}
 	for index, item in items do
@@ -136,6 +136,54 @@ local function group(section, kind, items, compact)
 		end
 	end)
 	return handle
+end
+
+-- "4 new  1 fixed  1 removed" under a release's title. It belongs to the
+-- section itself, not its rows, so it still shows while the release is
+-- folded and a player can see what an old release held without opening it.
+local function summarise(section, entries)
+	local counts = UpdateKinds.counts(entries)
+	if #counts == 0 then
+		return
+	end
+	local line = Create.new("Frame", {
+		Name = "Summary",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = section.root,
+	})
+	Create.padding(line, HEADER_INSET, 0, HEADER_INSET, 10)
+	Create.list(line, "Horizontal", 14, { Wraps = true })
+	for index, entry in counts do
+		local item = Create.new("Frame", {
+			Name = "Count",
+			Size = UDim2.fromOffset(0, 16),
+			AutomaticSize = Enum.AutomaticSize.X,
+			LayoutOrder = index,
+			Parent = line,
+		})
+		Create.list(item, "Horizontal", 4)
+		Create.new("TextLabel", {
+			Name = "Number",
+			Size = UDim2.fromOffset(0, 16),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = tostring(entry.count),
+			TextSize = 12,
+			Weight = "bold",
+			Theme = { TextColor3 = ROLES[entry.kind] },
+			Parent = item,
+		})
+		Create.new("TextLabel", {
+			Name = "Word",
+			Size = UDim2.fromOffset(0, 16),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = string.lower(entry.kind),
+			TextSize = 12,
+			LayoutOrder = 1,
+			Theme = { TextColor3 = "textMuted" },
+			Parent = item,
+		})
+	end
 end
 
 function UpdateLog.build(window, settings)
@@ -259,14 +307,19 @@ function UpdateLog.build(window, settings)
 			if update.Image then
 				section:Image({ Image = update.Image, Height = 120, Crop = true })
 			end
+			local entries = entriesOf(update)
+			local counted = settings.Counts ~= false
+			if counted then
+				summarise(section, entries)
+			end
 			local byKind = {}
-			for _, entry in entriesOf(update) do
+			for _, entry in entries do
 				byKind[entry.Kind] = byKind[entry.Kind] or {}
 				table.insert(byKind[entry.Kind], entry)
 			end
 			for _, kind in KINDS do
 				if byKind[kind] then
-					group(section, kind, byKind[kind], look.compact)
+					group(section, kind, byKind[kind], look.compact, counted)
 				end
 			end
 			table.insert(log.sections, section)

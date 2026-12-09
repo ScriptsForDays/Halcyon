@@ -4318,6 +4318,7 @@ Icon = "Image",
 Entries = "{ string | { Kind: string?, Title: string?, Text: string? } }",
 Button = "string",
 Force = "boolean",
+Counts = "boolean",
 }
 Schema.about = {
 Title = "string",
@@ -5606,6 +5607,19 @@ Kind = UpdateKinds.resolve(entry.Kind),
 Title = if entry.Title then tostring(entry.Title) else nil,
 Text = tostring(entry.Text),
 })
+end
+end
+return list
+end
+function UpdateKinds.counts(entries)
+local byKind = {}
+for _, entry in entries do
+byKind[entry.Kind] = (byKind[entry.Kind] or 0) + 1
+end
+local list = {}
+for _, kind in UpdateKinds.order do
+if byKind[kind] then
+table.insert(list, { kind = kind, count = byKind[kind] })
 end
 end
 return list
@@ -16656,7 +16670,7 @@ padding.PaddingLeft = UDim.new(0, math.max(HEADER_INSET - inner.PaddingLeft.Offs
 padding.PaddingRight = UDim.new(0, math.max(HEADER_INSET - inner.PaddingRight.Offset, 0))
 end
 end
-local function group(section, kind, items, compact)
+local function group(section, kind, items, compact, counted)
 local row = Row.new(section, { Title = "" }, { bare = true, compact = true })
 local handle = row.handle
 alignWithHeader(row.content, section)
@@ -16664,7 +16678,7 @@ local body = Create.new("Frame", { Name = "Group", Size = UDim2.new(1, 0, 0, 0),
 Create.list(body, "Vertical", 10)
 local role = ROLES[kind]
 if not compact then
-Panels.kindLabel(body, kind, role, ICONS[kind])
+Panels.kindLabel(body, kind, role, ICONS[kind], if counted then #items else nil)
 end
 local words = {}
 for index, item in items do
@@ -16732,6 +16746,50 @@ table.remove(section.entries, index)
 end
 end)
 return handle
+end
+local function summarise(section, entries)
+local counts = UpdateKinds.counts(entries)
+if #counts == 0 then
+return
+end
+local line = Create.new("Frame", {
+Name = "Summary",
+Size = UDim2.new(1, 0, 0, 0),
+AutomaticSize = Enum.AutomaticSize.Y,
+Parent = section.root,
+})
+Create.padding(line, HEADER_INSET, 0, HEADER_INSET, 10)
+Create.list(line, "Horizontal", 14, { Wraps = true })
+for index, entry in counts do
+local item = Create.new("Frame", {
+Name = "Count",
+Size = UDim2.fromOffset(0, 16),
+AutomaticSize = Enum.AutomaticSize.X,
+LayoutOrder = index,
+Parent = line,
+})
+Create.list(item, "Horizontal", 4)
+Create.new("TextLabel", {
+Name = "Number",
+Size = UDim2.fromOffset(0, 16),
+AutomaticSize = Enum.AutomaticSize.X,
+Text = tostring(entry.count),
+TextSize = 12,
+Weight = "bold",
+Theme = { TextColor3 = ROLES[entry.kind] },
+Parent = item,
+})
+Create.new("TextLabel", {
+Name = "Word",
+Size = UDim2.fromOffset(0, 16),
+AutomaticSize = Enum.AutomaticSize.X,
+Text = string.lower(entry.kind),
+TextSize = 12,
+LayoutOrder = 1,
+Theme = { TextColor3 = "textMuted" },
+Parent = item,
+})
+end
 end
 function UpdateLog.build(window, settings)
 local look = Styles.pick("UpdateLog", settings.Style, window)
@@ -16847,14 +16905,19 @@ end
 if update.Image then
 section:Image({ Image = update.Image, Height = 120, Crop = true })
 end
+local entries = entriesOf(update)
+local counted = settings.Counts ~= false
+if counted then
+summarise(section, entries)
+end
 local byKind = {}
-for _, entry in entriesOf(update) do
+for _, entry in entries do
 byKind[entry.Kind] = byKind[entry.Kind] or {}
 table.insert(byKind[entry.Kind], entry)
 end
 for _, kind in KINDS do
 if byKind[kind] then
-group(section, kind, byKind[kind], look.compact)
+group(section, kind, byKind[kind], look.compact, counted)
 end
 end
 table.insert(log.sections, section)
@@ -21596,7 +21659,7 @@ end)
 end
 return loader
 end
-function Panels.kindLabel(parent, kind, role, icon)
+function Panels.kindLabel(parent, kind, role, icon, count)
 local head = Create.new("Frame", {
 Name = "Kind",
 Size = UDim2.new(1, 0, 0, 16),
@@ -21617,10 +21680,28 @@ LayoutOrder = 1,
 Theme = { TextColor3 = role },
 Parent = head,
 })
+if count then
+local pill = Create.new("TextLabel", {
+Name = "Count",
+Size = UDim2.fromOffset(0, 16),
+AutomaticSize = Enum.AutomaticSize.X,
+Text = tostring(count),
+TextSize = 12,
+Weight = "bold",
+TextXAlignment = Enum.TextXAlignment.Center,
+BackgroundTransparency = 0.85,
+LayoutOrder = 2,
+Theme = { BackgroundColor3 = role, TextColor3 = role },
+Parent = head,
+})
+Create.corner(-1, pill)
+Create.padding(pill, 5, 0)
+Create.new("UISizeConstraint", { MinSize = Vector2.new(16, 16), Parent = pill })
+end
 local rule = Hairline.new("X", "stroke", {
 Name = "Rule",
 Size = UDim2.fromScale(0, 0),
-LayoutOrder = 2,
+LayoutOrder = 3,
 Parent = head,
 })
 Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill, Parent = rule })
@@ -21658,7 +21739,7 @@ LayoutOrder = index,
 Parent = list,
 })
 Create.list(body, "Vertical", 10)
-Panels.kindLabel(body, kind, role, ICONS[kind])
+Panels.kindLabel(body, kind, role, ICONS[kind], if options.Counts ~= false then #items else nil)
 for itemIndex, change in items do
 local text, title = change.text, change.title
 local column = Create.new("Frame", {

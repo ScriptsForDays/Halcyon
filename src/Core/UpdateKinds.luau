@@ -59,4 +59,20 @@ function UpdateKinds.entries(entries)
 	return list
 end
 
+-- How many of those entries there are of each kind, as a list in the usual
+-- order: { { kind = "New", count = 4 }, ... }. Kinds with none are left out.
+function UpdateKinds.counts(entries)
+	local byKind = {}
+	for _, entry in entries do
+		byKind[entry.Kind] = (byKind[entry.Kind] or 0) + 1
+	end
+	local list = {}
+	for _, kind in UpdateKinds.order do
+		if byKind[kind] then
+			table.insert(list, { kind = kind, count = byKind[kind] })
+		end
+	end
+	return list
+end
+
 return UpdateKinds

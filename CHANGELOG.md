@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The update log counts its changes. Each kind's heading carries how many it holds, and a line under the release's title reads "4 new  1 fixed  1 removed" and stays when the release is folded. The What's new card shows the count beside each kind too. `Counts = false` leaves them out.
 - Ten more presets: Carbon, Soft, Brutal, Terminal, Ink, Bubble, Mac, Overlay, Paper and Couch. A preset can now carry a theme, a font and a motion style as well as looks.
 - `Radius` takes a number from 0 to 2, `Stroke = "Bold"` (or a number) thickens every outline, and `Columns = 1` keeps sections in one column on a wide window.
 - A slider's fill and knob glide to a value set from code or by a press away from the knob, and stay exactly under the pointer while dragged. The knob swells under the pointer and while held.
