@@ -23,7 +23,7 @@ local STYLES = {
 }
 
 local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
-local LENGTHS = {
+local TIMINGS = {
 	fast = { 0.12, Enum.EasingStyle.Quad, Out },
 	base = { 0.2, Enum.EasingStyle.Quint, Out },
 	slow = { 0.35, Enum.EasingStyle.Quint, Out },
@@ -40,7 +40,7 @@ local Motion = { reduced = false, style = "Smooth" }
 local timings = {}
 local function buildTimings()
 	local pace = STYLES[Motion.style].pace
-	for name, length in LENGTHS do
+	for name, length in TIMINGS do
 		timings[name] = TweenInfo.new(length[1] * pace, length[2], length[3])
 	end
 end
@@ -288,7 +288,7 @@ end
 
 -- Tweens ---------------------------------------------------------------------
 
--- `timing` is a name from LENGTHS, or a TweenInfo for a length that depends on
+-- `timing` is a name from TIMINGS, or a TweenInfo for a length that depends on
 -- the caller, such as a hold. nil applies the goals at once, for the first
 -- draw of a control. Either way a spring on the same property lets go.
 function Motion.tween(instance, timing, goals)

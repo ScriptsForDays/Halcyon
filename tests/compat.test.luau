@@ -104,8 +104,8 @@ Stub.equal(ran, true, "AddButton takes its text and a function")
 Stub.check(box:AddDivider() ~= nil and box:AddLabel("Hold to aim") ~= nil, "AddDivider and AddLabel work")
 
 -- Halcyon's own names are untouched: Text stays Text where a control has one.
-local banner = box:Banner({ Title = "Event", Text = "Double coins today" })
-Stub.check(Stub.byText(banner.Frame, "Double coins today") ~= nil, "a real Text option is not taken for a Title")
+local banner = box:Banner({ Title = "Event", Text = "Starts at noon" })
+Stub.check(Stub.byText(banner.Frame, "Starts at noon") ~= nil, "a real Text option is not taken for a Title")
 
 -- A notice handle works with a dot or a colon.
 local notice = window:Notify({ Title = "Saving", Content = "One moment", Duration = 0 })
