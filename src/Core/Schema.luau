@@ -460,6 +460,7 @@ Schema.window = {
 	PaletteKey = "Enum.KeyCode",
 	Tooltips = "boolean",
 	Animations = "boolean",
+	Motion = "string",
 	Blur = "boolean | number",
 	NotificationCenter = "boolean",
 	Watermark = "boolean | { [string]: any }",

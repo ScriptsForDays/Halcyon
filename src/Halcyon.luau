@@ -152,6 +152,13 @@ function Halcyon:CreateWindow(options)
 	Schema.check(`CreateWindow "{options.Title or ""}"`, options, Schema.window)
 	-- A preset fills in whatever the hub did not set itself.
 	options = Presets.apply(options)
+	-- Motion is one setting for the whole library, so the newest window's
+	-- options decide it. Animations = false is the older way to say "Off".
+	Motion.setStyle(if options.Animations == false then "Off" else options.Motion)
+	if not library.scope.followsSystemMotion then
+		library.scope.followsSystemMotion = true
+		Motion.followSystem(library.scope)
+	end
 	local folder = folderFor(options)
 
 	-- Running a hub twice is the usual way a player breaks it. Windows are

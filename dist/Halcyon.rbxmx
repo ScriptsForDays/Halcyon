@@ -8188,8 +8188,12 @@ if type(id) == "string" then
 self.seenSpotlights[id] = true
 end
 end
-if type(saved.reducedMotion) == "boolean" then
-Motion.reduced = saved.reducedMotion
+if saved.motion == "reduced" or saved.reducedMotion == true then
+Motion.setPlayerChoice(true)
+elseif saved.motion == "full" then
+Motion.setPlayerChoice(false)
+else
+Motion.setPlayerChoice(nil)
 end
 if type(options.Theme) == "table" then
 local added, message = Theme.add(options.Theme)
@@ -9628,7 +9632,7 @@ self.toggleOutlineColor = if typeof(color) == "Color3" then color else nil
 end
 end
 function Window:SetReducedMotion(reduced)
-Motion.reduced = reduced == true
+Motion.setPlayerChoice(reduced == true)
 self:savePreferences()
 end
 function Window:SetTitle(title)
@@ -9685,7 +9689,7 @@ position = if self.placed then { x = self.placed.X, y = self.placed.Y } else nil
 theme = Theme.current.Name,
 tabStyle = self.tabStyle,
 scale = self.scale,
-reducedMotion = Motion.reduced,
+motion = if Motion.playerChoice() == nil then nil elseif Motion.playerChoice() then "reduced" else "full",
 anonymous = self.profile.Anonymous,
 toggleKey = if self.toggleKey then self.toggleKey.Name else "",
 language = self.languagePicked,
@@ -11602,6 +11606,15 @@ end
 end
 return Hairline
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX3">
+<Properties>
+<string name="Name">Part03</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Core/IconData"] = function()
 return {
 ["activity"] = "rbxassetid://94212016861936",
@@ -11749,15 +11762,6 @@ return {
 ["zap"] = "rbxassetid://130551565616516",
 }
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX3">
-<Properties>
-<string name="Name">Part03</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Core/Icons"] = function()
 local Assets = import("Core/Assets")
 local Env = import("Core/Env")
@@ -11931,25 +11935,288 @@ end
 return Icons
 end
 modules["Core/Motion"] = function()
+local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local TIMINGS = {
-fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-base = TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-slow = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-spring = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+local STYLES = {
+Snappy = { pace = 0.7, damping = 1.3 },
+Smooth = { pace = 1, damping = 1 },
+Bouncy = { pace = 1.1, damping = 0.7 },
+Off = { pace = 1, damping = 1 },
 }
-local Motion = { reduced = false }
+local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
+local LENGTHS = {
+fast = { 0.12, Enum.EasingStyle.Quad, Out },
+base = { 0.2, Enum.EasingStyle.Quint, Out },
+slow = { 0.35, Enum.EasingStyle.Quint, Out },
+spring = { 0.28, Enum.EasingStyle.Back, Out },
+press = { 0.08, Enum.EasingStyle.Quad, Out },
+enter = { 0.2, Enum.EasingStyle.Cubic, Out },
+exit = { 0.15, Enum.EasingStyle.Cubic, In },
+}
+local Motion = { reduced = false, style = "Smooth" }
+local timings = {}
+local function buildTimings()
+local pace = STYLES[Motion.style].pace
+for name, length in LENGTHS do
+timings[name] = TweenInfo.new(length[1] * pace, length[2], length[3])
+end
+end
+buildTimings()
+local PIXEL, SCALE, UNIT, SHADE = 0.1, 0.0005, 0.001, 0.002
+local SHAPES = {
+number = {
+precision = { UNIT },
+spread = function(value)
+return { value }
+end,
+join = function(parts)
+return parts[1]
+end,
+},
+UDim2 = {
+precision = { SCALE, PIXEL, SCALE, PIXEL },
+spread = function(value)
+return { value.X.Scale, value.X.Offset, value.Y.Scale, value.Y.Offset }
+end,
+join = function(parts)
+return UDim2.new(parts[1], parts[2], parts[3], parts[4])
+end,
+},
+UDim = {
+precision = { SCALE, PIXEL },
+spread = function(value)
+return { value.Scale, value.Offset }
+end,
+join = function(parts)
+return UDim.new(parts[1], parts[2])
+end,
+},
+Vector2 = {
+precision = { UNIT, UNIT },
+spread = function(value)
+return { value.X, value.Y }
+end,
+join = function(parts)
+return Vector2.new(parts[1], parts[2])
+end,
+},
+Color3 = {
+precision = { SHADE, SHADE, SHADE },
+spread = function(value)
+return { value.R, value.G, value.B }
+end,
+join = function(parts)
+return Color3.new(math.clamp(parts[1], 0, 1), math.clamp(parts[2], 0, 1), math.clamp(parts[3], 0, 1))
+end,
+},
+}
+local DEFAULT_RESPONSE, DEFAULT_DAMPING = 0.3, 0.75
+local active = {}
+local connection
+local Spring = {}
+Spring.__index = Spring
+local function advance(spring, step)
+local style = STYLES[Motion.style]
+local frequency = 2 * math.pi / (spring.response * style.pace)
+local damping = math.min(spring.damping * style.damping, 1)
+local values, speeds, goals, precision = spring.values, spring.speeds, spring.goals, spring.precision
+local arrived = true
+for index = 1, #values do
+local offset, speed = values[index] - goals[index], speeds[index]
+if damping < 1 then
+local swing = frequency * math.sqrt(1 - damping * damping)
+local decay = math.exp(-damping * frequency * step)
+local cosine, sine = math.cos(swing * step), math.sin(swing * step)
+local lean = damping * frequency / swing
+values[index] = goals[index] + decay * (offset * (cosine + lean * sine) + speed * sine / swing)
+speeds[index] = decay * (speed * (cosine - lean * sine) - offset * frequency * frequency / swing * sine)
+else
+local decay = math.exp(-frequency * step)
+local drift = speed + frequency * offset
+values[index] = goals[index] + decay * (offset + drift * step)
+speeds[index] = decay * (speed - drift * frequency * step)
+end
+local close = precision[index] or precision[1]
+if math.abs(values[index] - goals[index]) > close or math.abs(speeds[index]) > close * frequency then
+arrived = false
+end
+end
+return arrived
+end
+local function rest(spring)
+for index = 1, #spring.values do
+spring.values[index], spring.speeds[index] = spring.goals[index], 0
+end
+end
+local function sleep(spring)
+if not spring.moving then
+return
+end
+spring.moving = false
+local index = table.find(active, spring)
+if index then
+active[index] = active[#active]
+active[#active] = nil
+end
+if #active == 0 and connection then
+connection:Disconnect()
+connection = nil
+end
+end
+local function frame(step)
+step = math.min(step, 0.05)
+for index = #active, 1, -1 do
+local spring = active[index]
+if spring then
+if advance(spring, step) then
+rest(spring)
+sleep(spring)
+end
+spring.draw(spring)
+end
+end
+end
+local function wake(spring)
+if spring.moving then
+return
+end
+spring.moving = true
+table.insert(active, spring)
+if not connection then
+connection = RunService.PreRender:Connect(frame)
+end
+end
+local function newSpring(values, precision, draw, tuning)
+local speeds = table.create(#values, 0)
+return setmetatable({
+values = values,
+speeds = speeds,
+goals = table.clone(values),
+precision = precision,
+draw = draw,
+response = tuning and tuning.response or DEFAULT_RESPONSE,
+damping = tuning and tuning.damping or DEFAULT_DAMPING,
+moving = false,
+}, Spring)
+end
+local function aim(spring, goals, now)
+if spring.gone then
+return
+end
+spring.goals = goals
+if now or Motion.reduced then
+rest(spring)
+sleep(spring)
+spring.draw(spring)
+else
+wake(spring)
+end
+end
+function Spring:to(goal)
+aim(self, { goal })
+end
+function Spring:snap(goal)
+aim(self, { goal }, true)
+end
+function Spring:Destroy()
+self.gone = true
+sleep(self)
+end
+function Motion.follow(initial, apply, tuning)
+return newSpring({ initial }, { tuning and tuning.precision or UNIT }, function(spring)
+apply(spring.values[1], spring.speeds[1])
+end, tuning)
+end
+local driving = {}
+local function release(instance, property)
+local springs = driving[instance]
+if springs and springs[property] then
+springs[property]:Destroy()
+springs[property] = nil
+if next(springs) == nil then
+driving[instance] = nil
+end
+end
+end
+function Motion.spring(instance, property, goal, tuning)
+local shape = SHAPES[typeof(goal)]
+if Motion.reduced or not shape then
+release(instance, property)
+instance[property] = goal
+return
+end
+local springs = driving[instance]
+local spring = springs and springs[property]
+if not spring then
+spring = newSpring(shape.spread(instance[property]), shape.precision, function(self)
+if self.moving then
+instance[property] = shape.join(self.values)
+else
+instance[property] = self.goal
+release(instance, property)
+end
+end, tuning)
+springs = springs or {}
+springs[property] = spring
+driving[instance] = springs
+end
+spring.goal = goal
+aim(spring, shape.spread(goal))
+end
 function Motion.tween(instance, timing, goals)
+if driving[instance] then
+for property in goals do
+release(instance, property)
+end
+end
 if Motion.reduced or not timing then
 for property, value in goals do
 instance[property] = value
 end
 return nil
 end
-local tweenInfo = if type(timing) == "string" then TIMINGS[timing] else timing
+local tweenInfo = if type(timing) == "string" then timings[timing] else timing
 local tween = TweenService:Create(instance, tweenInfo, goals)
 tween:Play()
 return tween
+end
+local playerChoice, systemReduced, hubOff = nil, false, false
+local function decide()
+local reduced = if playerChoice ~= nil then playerChoice else systemReduced or hubOff
+if reduced == Motion.reduced then
+return
+end
+Motion.reduced = reduced
+if reduced then
+for index = #active, 1, -1 do
+local spring = active[index]
+rest(spring)
+sleep(spring)
+spring.draw(spring)
+end
+end
+end
+function Motion.setStyle(style)
+Motion.style = if STYLES[style] then style else "Smooth"
+hubOff = Motion.style == "Off"
+buildTimings()
+decide()
+end
+function Motion.setPlayerChoice(reduced)
+playerChoice = reduced
+decide()
+end
+function Motion.playerChoice()
+return playerChoice
+end
+function Motion.followSystem(scope)
+local function read()
+systemReduced = GuiService.ReducedMotionEnabled == true
+decide()
+end
+scope:connect(GuiService:GetPropertyChangedSignal("ReducedMotionEnabled"), read)
+read()
 end
 return Motion
 end
@@ -12448,6 +12715,7 @@ CommandPalette = "boolean",
 PaletteKey = "Enum.KeyCode",
 Tooltips = "boolean",
 Animations = "boolean",
+Motion = "string",
 Blur = "boolean | number",
 NotificationCenter = "boolean",
 Watermark = "boolean | { [string]: any }",
@@ -17543,6 +17811,15 @@ return handle
 end
 return Link
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX4">
+<Properties>
+<string name="Name">Part04</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/List"] = function()
 local Create = import("Core/Create")
 local Drag = import("Core/Drag")
@@ -18054,15 +18331,6 @@ end
 end
 return Options
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX4">
-<Properties>
-<string name="Name">Part04</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/PageLink"] = function()
 local Create = import("Core/Create")
 local Row = import("Elements/Row")
@@ -20660,6 +20928,7 @@ end
 return Tiles
 end
 modules["Elements/Toggle"] = function()
+local UserInputService = game:GetService("UserInputService")
 local ColorPicker = import("Elements/ColorPicker")
 local Create = import("Core/Create")
 local Env = import("Core/Env")
@@ -20670,7 +20939,7 @@ local Row = import("Elements/Row")
 local Strings = import("Core/Strings")
 local Styles = import("Core/Styles")
 local Theme = import("Core/Theme")
-local STRETCH = 6
+local STRETCH, STRETCH_PER_SPEED, PRESS, OVERSHOOT = 6, 0.8, 4, 0.1
 Styles.register("Thumb", "Circle", { width = 14, height = 14, corner = -1 })
 Styles.register("Thumb", "Oval", { width = 18, height = 12, corner = -1 })
 Styles.register("Thumb", "Square", { width = 14, height = 14, corner = 4 })
@@ -20862,31 +21131,34 @@ Parent = track,
 })
 end
 end
-local slideGeneration = 0
-local function slide(timing)
-local thumbWidth, thumbHeight = thumb.width, thumb.height
-local rest = UDim2.new(0, if value then width - thumbWidth - inset else inset, 0.5, 0)
-slideGeneration += 1
+local progress, speed, held = if value then 1 else 0, 0, 0
+local function place()
+local stretch = math.min(math.abs(speed) * STRETCH_PER_SPEED, STRETCH) + held * PRESS
+local knobWidth = thumb.width + stretch
+knob.Size = UDim2.fromOffset(knobWidth, thumb.height)
+knob.Position = UDim2.new(0, inset + math.clamp(progress, -OVERSHOOT, 1 + OVERSHOOT) * (width - knobWidth - inset * 2), 0.5, 0)
+end
+local travel, squash
+if knob then
+travel = row.scope:add(Motion.follow(progress, function(reached, velocity)
+progress, speed = reached, velocity
+place()
+end, { response = 0.28, damping = 0.85 }))
+squash = row.scope:add(Motion.follow(0, function(amount)
+held = amount
+place()
+end, { response = 0.18, damping = 1 }))
+end
+local function slide(animated)
 if word and not chip then
 word.AnchorPoint = Vector2.new(if value then 0 else 1, 0.5)
 word.Position = UDim2.new(if value then 0 else 1, if value then 8 else -8, 0.5, 0)
 end
-if not timing or Motion.reduced then
-knob.Size = UDim2.fromOffset(thumbWidth, thumbHeight)
-knob.Position = rest
-return
+if animated then
+travel:to(if value then 1 else 0)
+else
+travel:snap(if value then 1 else 0)
 end
-local stretched = thumbWidth + STRETCH
-Motion.tween(knob, "fast", {
-Size = UDim2.fromOffset(stretched, thumbHeight),
-Position = UDim2.new(0, if value then width - stretched - inset else inset, 0.5, 0),
-})
-local started = slideGeneration
-task.delay(0.1, function()
-if started == slideGeneration and not row.scope.cleaned then
-Motion.tween(knob, "spring", { Size = UDim2.fromOffset(thumbWidth, thumbHeight), Position = rest })
-end
-end)
 end
 local hovered = false
 local function draw(timing)
@@ -20931,7 +21203,7 @@ end
 end
 draw("fast")
 if moved and knob then
-slide("fast")
+slide(true)
 end
 if self.Keybind then
 self.Keybind.Active = value
@@ -20967,7 +21239,27 @@ showOutline(active)
 end, track)
 draw(nil)
 if knob then
-slide(nil)
+slide(false)
+local release
+row.scope:connect(row.frame.InputBegan, function(input)
+local pressed = input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+if not pressed or release or not row.frame.Interactable then
+return
+end
+squash:to(1)
+release = UserInputService.InputEnded:Connect(function(ended)
+if ended.UserInputType == input.UserInputType then
+release:Disconnect()
+release = nil
+squash:to(0)
+end
+end)
+end)
+row.scope:add(function()
+if release then
+release:Disconnect()
+end
+end)
 end
 if value then
 task.defer(function()
@@ -21494,6 +21786,11 @@ Schema.enabled = options.Debug == true
 end
 Schema.check(`CreateWindow "{options.Title or ""}"`, options, Schema.window)
 options = Presets.apply(options)
+Motion.setStyle(if options.Animations == false then "Off" else options.Motion)
+if not library.scope.followsSystemMotion then
+library.scope.followsSystemMotion = true
+Motion.followSystem(library.scope)
+end
 local folder = folderFor(options)
 local registry = Env.globals()
 registry.HalcyonWindows = registry.HalcyonWindows or {}
@@ -22667,6 +22964,15 @@ return list
 end
 return Locales
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX5">
+<Properties>
+<string name="Name">Part05</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Locales/Portuguese"] = function()
 return {
 ["Jump to a tab or setting"] = "Ir para uma aba ou opção",
@@ -22984,15 +23290,6 @@ return {
 ["This tab didn't finish loading"] = "Esta aba não terminou de carregar",
 }
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX5">
-<Properties>
-<string name="Name">Part05</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Locales/Russian"] = function()
 return {
 ["Jump to a tab or setting"] = "Перейти к вкладке или опции",

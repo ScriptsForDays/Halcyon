@@ -1542,6 +1542,7 @@ export type WindowOptions = {
 	Minimizable: boolean?,
 	Minimize: boolean?,
 	MinimizeStyle: string?,
+	Motion: string?,
 	NotificationCenter: boolean?,
 	Notifications: { [string]: any }?,
 	OpenAnimation: string?,
