@@ -1,0 +1,26 @@
+# Halcyon
+
+> A Roblox UI library for script hubs, written in Luau and loaded as one file with loadstring. 44 controls, named looks for each, presets, themes, a key system, saved configs and phone layouts.
+
+Use only the names in these files. Halcyon prints a warning for any option it doesn't know when `Debug = true` is on the window.
+
+## For writing a hub
+
+- [LLM.txt](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/LLM.txt): the whole API in one file: rules, every control, recipes, and a generated table of every option with its type and default
+- [docs/llm-guide.md](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/docs/llm-guide.md): how to lay a hub out: which control for which job, how much per tab, what to leave out
+- [dist/halcyon.api.json](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/dist/halcyon.api.json): the same options as data: name, type, default, description, allowed words
+
+## Complete hubs
+
+- [examples/minimal.luau](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/examples/minimal.luau): two tabs, three features, saved settings, cleanup on unload
+- [examples/key-system.luau](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/examples/key-system.luau): a key prompt with two tiers and a section locked to the paid one
+- [examples/several-games.luau](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/examples/several-games.luau): one hub that loads a different part for each game
+- [examples/phone-first.luau](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/examples/phone-first.luau): laid out for touch
+- [example/Example.luau](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/example/Example.luau): every control and look in one hub
+
+## Optional
+
+- [docs/reference.md](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/docs/reference.md): the option tables on their own
+- [docs/key-system.md](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/docs/key-system.md): tiers, validators and remote checks in full
+- [docs/styles.md](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/docs/styles.md): looks and presets
+- [CHANGELOG.md](https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/CHANGELOG.md): what changed in each version

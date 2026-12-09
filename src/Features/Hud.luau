@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Schema = require("../Core/Schema")
 local Create = require("../Core/Create")
 local Drag = require("../Core/Drag")
 local Env = require("../Core/Env")
@@ -46,6 +47,7 @@ end
 -- Watermark look); Position.
 function Hud.watermark(window, options)
 	options = options or {}
+	Schema.check("Watermark", options, Schema.watermark, nil, Schema.oneOf.watermark)
 	local scope = window.scope:child()
 	local fields = options.Fields or { "Title", "Executor", "Time" }
 	local frames, rate = 0, 0
@@ -138,6 +140,7 @@ end
 -- Lists every bound key with the row it belongs to; active ones are marked.
 function Hud.keybindList(window, options)
 	options = options or {}
+	Schema.check("KeybindList", options, Schema.keybindList, nil, Schema.oneOf.keybindList)
 	local scope = window.scope:child()
 	local look = Styles.pick("KeybindList", options.Style, window)
 	local panel = Create.new("Frame", {

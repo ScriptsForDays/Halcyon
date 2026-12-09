@@ -30,7 +30,7 @@ jobs:
           echo "$HOME/luau" >> "$GITHUB_PATH"
 
       - name: The bundle matches the sources
-        run: node tools/bundle.mjs --check
+        run: node tools/bundle.mjs --check && node tools/gen-api.mjs --check
 
       - name: Behaviour tests
         run: node tools/test.mjs

@@ -280,13 +280,16 @@ Below 560 px of window width the sidebar becomes a strip of tabs, two columns fo
 
 ## Documentation
 
-- [docs/api.md](docs/api.md): every option and method
+- [docs/api.md](docs/api.md): every method, with the options explained
+- [docs/reference.md](docs/reference.md): every option in tables with its type, default and allowed words, generated from the code
 - [docs/styles.md](docs/styles.md): every look, preset and personalisation setting
 - [docs/key-system.md](docs/key-system.md): tiers, ad services, paid locks, your own server
 - [docs/themes.md](docs/themes.md): palettes and custom themes
 - [docs/icons.md](docs/icons.md): packs and custom icons
 - [LLM.txt](LLM.txt): the whole API in one file, written for AI coding assistants
 - [docs/llm-guide.md](docs/llm-guide.md): how an AI assistant should choose controls and lay out a hub
+- [docs/prompts.md](docs/prompts.md): what to paste before asking an AI to build your hub
+- [examples/](examples): four small complete hubs (minimal, key system, several games, phone-first), each run by the tests
 
 ## In Roblox Studio
 

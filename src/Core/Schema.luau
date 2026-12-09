@@ -563,6 +563,19 @@ Schema.settingsTab = {
 	Personalise = "boolean | { [string]: any }",
 	ThemeBuilder = "boolean",
 	Configs = "boolean",
+	-- One switch per row; false leaves that row out.
+	Accent = "boolean",
+	Anonymous = "boolean",
+	Errors = "boolean",
+	Language = "boolean",
+	MenuKey = "boolean",
+	Minimize = "boolean",
+	Navigation = "boolean",
+	ReduceMotion = "boolean",
+	Scale = "boolean",
+	Support = "boolean",
+	Theme = "boolean",
+	Unload = "boolean",
 }
 
 Schema.configSection = {

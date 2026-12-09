@@ -106,6 +106,9 @@ local LEGACY = {
 	TabIndicator = "TabIndicator",
 }
 
+-- Which kind of look each of those window options picks, for the docs.
+Styles.optionKinds = LEGACY
+
 -- The window's chosen default look for each kind.
 function Styles.defaults(options)
 	local chosen = {}

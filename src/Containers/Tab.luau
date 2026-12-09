@@ -184,6 +184,7 @@ function Tab:Notice(options)
 	if type(options) == "string" then
 		options = { Content = options }
 	end
+	Schema.check("Tab notice", options, Schema.tabNotice)
 	local role = if NOTICE_ICONS[options.Kind] then options.Kind else "info"
 	local scope = self.scope:child()
 	local box = Create.new("Frame", {

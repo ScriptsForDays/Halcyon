@@ -3,6 +3,7 @@
 
 local UserInputService = game:GetService("UserInputService")
 
+local Schema = require("../Core/Schema")
 local Create = require("../Core/Create")
 local Effects = require("../Core/Effects")
 local Env = require("../Core/Env")
@@ -153,6 +154,7 @@ end
 -- "Danger" | "Ghost", Delay (seconds before it can be pressed), Callback }.
 -- Name each button by its outcome ("Delete", "Keep"), not "Yes" or "OK".
 function Dialog.open(library, options)
+	Schema.check(`Dialog "{tostring(options.Title or "")}"`, options, Schema.dialog, nil, Schema.oneOf.dialog)
 	Translate.collect(options)
 	local shell = Dialog.shell(library, options)
 	Dialog.heading(shell.card, options.Title, options.Icon)

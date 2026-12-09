@@ -6,8 +6,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "node tools/bundle.mjs",
-		"check": "node tools/bundle.mjs --check",
+		"build": "node tools/bundle.mjs && node tools/gen-api.mjs",
+		"check": "node tools/bundle.mjs --check && node tools/gen-api.mjs --check",
 		"test": "node tools/test.mjs",
 		"icons": "node tools/build-icons.mjs"
 	}

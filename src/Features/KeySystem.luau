@@ -7,6 +7,7 @@
 -- really protect a script, have your server hand it out only after the key
 -- is validated there.
 
+local Schema = require("../Core/Schema")
 local Create = require("../Core/Create")
 local Dialog = require("../Overlays/Dialog")
 local DiscordButton = require("./DiscordButton")
@@ -216,6 +217,7 @@ end
 -- Shows the prompt and yields until a key is accepted or the prompt is
 -- closed. Returns { Tier, Rank, Tiers, Key, Saved, Data } or nil.
 function KeySystem.prompt(library, options, context)
+	Schema.check("KeySystem", options, Schema.keySystem, nil, Schema.oneOf.keySystem)
 	local tiers = KeySystem.tiers(options)
 	local names = {}
 	for index, tier in tiers do

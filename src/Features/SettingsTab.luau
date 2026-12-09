@@ -4,6 +4,7 @@
 
 local ConfigSection = require("./ConfigSection")
 local Personalise = require("./Personalise")
+local Schema = require("../Core/Schema")
 local Motion = require("../Core/Motion")
 local Strings = require("../Core/Strings")
 local Theme = require("../Core/Theme")
@@ -31,6 +32,7 @@ local SettingsTab = {}
 -- table of its row switches) and ThemeBuilder = true.
 function SettingsTab.build(window, options)
 	options = options or {}
+	Schema.check("SettingsTab", options, Schema.settingsTab, nil, Schema.oneOf.settingsTab)
 	local function wants(...)
 		for _, name in { ... } do
 			if options[name] ~= false then
@@ -90,14 +92,14 @@ function SettingsTab.build(window, options)
 				Step = 5,
 				Suffix = "%",
 				Default = math.round(window.scale * 100),
-				-- The window resizes under the pointer, so the slider applies
-				-- the scale when the drag ends rather than at every step.
-				Live = false,
 				Callback = function(percent)
 					window:SetScale(percent / 100)
 				end,
 			}
 			if options.ScaleControl == "Slider" then
+				-- The window resizes under the pointer, so the slider applies
+				-- the scale when the drag ends rather than at every step.
+				scale.Live = false
 				look:Slider(scale)
 			else
 				look:Stepper(scale)

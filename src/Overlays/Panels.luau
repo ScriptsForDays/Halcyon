@@ -2,6 +2,7 @@
 -- reports real setup work, a "What's new" card shown once per version, an
 -- About section, empty and error states for a tab, and a lock screen.
 
+local Schema = require("../Core/Schema")
 local Create = require("../Core/Create")
 local Dialog = require("./Dialog")
 local Env = require("../Core/Env")
@@ -139,6 +140,7 @@ end
 function Panels.changelog(window, options)
 	Translate.collect(options)
 	options = options or {}
+	Schema.check("Changelog", options, Schema.changelog, nil, Schema.oneOf.changelog)
 	local version = tostring(options.Version or window.options.Version or "")
 	if version == "" then
 		error("Changelog needs a Version", 3)
@@ -218,6 +220,7 @@ end
 function Panels.about(window, tab, options)
 	Translate.collect(options)
 	options = options or {}
+	Schema.check("About", options, Schema.about, nil, Schema.oneOf.about)
 	local section = tab:Section({ Title = options.Title or Strings.get("About"), Icon = "info", Side = options.Side })
 	section:Paragraph({ Title = window.Title, Content = options.Description or window.Subtitle or "", Icon = window.Icon })
 	if window.options.Version then

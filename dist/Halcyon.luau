@@ -1196,6 +1196,7 @@ Translate.collect(options)
 if type(options) == "string" then
 options = { Content = options }
 end
+Schema.check("Tab notice", options, Schema.tabNotice)
 local role = if NOTICE_ICONS[options.Kind] then options.Kind else "info"
 local scope = self.scope:child()
 local box = Create.new("Frame", {
@@ -4216,6 +4217,18 @@ ScaleControl = "string",
 Personalise = "boolean | { [string]: any }",
 ThemeBuilder = "boolean",
 Configs = "boolean",
+Accent = "boolean",
+Anonymous = "boolean",
+Errors = "boolean",
+Language = "boolean",
+MenuKey = "boolean",
+Minimize = "boolean",
+Navigation = "boolean",
+ReduceMotion = "boolean",
+Scale = "boolean",
+Support = "boolean",
+Theme = "boolean",
+Unload = "boolean",
 }
 Schema.configSection = {
 Title = "string",
@@ -4608,6 +4621,7 @@ TopbarImageStyle = "TopbarImage",
 HeaderStyle = "Header",
 TabIndicator = "TabIndicator",
 }
+Styles.optionKinds = LEGACY
 function Styles.defaults(options)
 local chosen = {}
 for option, kind in LEGACY do
@@ -13744,6 +13758,7 @@ end
 return Config
 end
 modules["Features/ConfigSection"] = function()
+local Schema = import("Core/Schema")
 local Env = import("Core/Env")
 local Strings = import("Core/Strings")
 local ConfigSection = {}
@@ -13803,6 +13818,7 @@ end,
 end
 function ConfigSection.build(window, target, options)
 options = options or {}
+Schema.check("ConfigSection", options, Schema.configSection, nil, Schema.oneOf.configSection)
 local section = target
 if type(target.Section) == "function" then
 section = target:Section({ Title = options.Title or Strings.get("Configs"), Icon = options.Icon or "save", Side = options.Side })
@@ -14620,6 +14636,7 @@ end
 modules["Features/Hud"] = function()
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Schema = import("Core/Schema")
 local Create = import("Core/Create")
 local Drag = import("Core/Drag")
 local Env = import("Core/Env")
@@ -14647,6 +14664,7 @@ return handle
 end
 function Hud.watermark(window, options)
 options = options or {}
+Schema.check("Watermark", options, Schema.watermark, nil, Schema.oneOf.watermark)
 local scope = window.scope:child()
 local fields = options.Fields or { "Title", "Executor", "Time" }
 local frames, rate = 0, 0
@@ -14729,6 +14747,7 @@ return handleFor(window, scope, pill)
 end
 function Hud.keybindList(window, options)
 options = options or {}
+Schema.check("KeybindList", options, Schema.keybindList, nil, Schema.oneOf.keybindList)
 local scope = window.scope:child()
 local look = Styles.pick("KeybindList", options.Style, window)
 local panel = Create.new("Frame", {
@@ -14804,6 +14823,7 @@ end
 return Hud
 end
 modules["Features/KeySystem"] = function()
+local Schema = import("Core/Schema")
 local Create = import("Core/Create")
 local Dialog = import("Overlays/Dialog")
 local DiscordButton = import("Features/DiscordButton")
@@ -14978,6 +14998,7 @@ end
 return unlocked, saved.key, if duration then saved.savedAt + duration else nil
 end
 function KeySystem.prompt(library, options, context)
+Schema.check("KeySystem", options, Schema.keySystem, nil, Schema.oneOf.keySystem)
 local tiers = KeySystem.tiers(options)
 local names = {}
 for index, tier in tiers do
@@ -15369,6 +15390,7 @@ end
 return KeySystem
 end
 modules["Features/Personalise"] = function()
+local Schema = import("Core/Schema")
 local Create = import("Core/Create")
 local Env = import("Core/Env")
 local Notifications = import("Overlays/Notifications")
@@ -15540,6 +15562,7 @@ return Personalise.saveTheme(window, palette)
 end
 function Personalise.section(window, tab, options)
 options = options or {}
+Schema.check("PersonaliseSection", options, Schema.personalise, nil, Schema.oneOf.personalise)
 local personal = window.personal
 local section = tab:Section({ Title = options.Title or Strings.get("Personalise"), Icon = "paintbrush", Side = options.Side })
 window.personalRows = window.personalRows or {}
@@ -15958,6 +15981,7 @@ end
 return Profile
 end
 modules["Features/QuickBar"] = function()
+local Schema = import("Core/Schema")
 local Create = import("Core/Create")
 local Drag = import("Core/Drag")
 local Env = import("Core/Env")
@@ -15965,6 +15989,7 @@ local Theme = import("Core/Theme")
 local QuickBar = {}
 function QuickBar.new(window, options)
 options = options or {}
+Schema.check("QuickBar", options, Schema.quickBar, nil, Schema.oneOf.quickBar)
 local scope = window.scope:child()
 local touch = window.library.touch
 local size = if touch then 44 else 36
@@ -16265,6 +16290,7 @@ end
 modules["Features/SettingsTab"] = function()
 local ConfigSection = import("Features/ConfigSection")
 local Personalise = import("Features/Personalise")
+local Schema = import("Core/Schema")
 local Motion = import("Core/Motion")
 local Strings = import("Core/Strings")
 local Theme = import("Core/Theme")
@@ -16279,6 +16305,7 @@ end
 local SettingsTab = {}
 function SettingsTab.build(window, options)
 options = options or {}
+Schema.check("SettingsTab", options, Schema.settingsTab, nil, Schema.oneOf.settingsTab)
 local function wants(...)
 for _, name in { ... } do
 if options[name] ~= false then
@@ -16336,12 +16363,12 @@ Max = 125,
 Step = 5,
 Suffix = "%",
 Default = math.round(window.scale * 100),
-Live = false,
 Callback = function(percent)
 window:SetScale(percent / 100)
 end,
 }
 if options.ScaleControl == "Slider" then
+scale.Live = false
 look:Slider(scale)
 else
 look:Stepper(scale)
@@ -19886,6 +19913,7 @@ return CommandPalette
 end
 modules["Overlays/Dialog"] = function()
 local UserInputService = game:GetService("UserInputService")
+local Schema = import("Core/Schema")
 local Create = import("Core/Create")
 local Effects = import("Core/Effects")
 local Env = import("Core/Env")
@@ -20017,6 +20045,7 @@ Parent = parent,
 })
 end
 function Dialog.open(library, options)
+Schema.check(`Dialog "{tostring(options.Title or "")}"`, options, Schema.dialog, nil, Schema.oneOf.dialog)
 Translate.collect(options)
 local shell = Dialog.shell(library, options)
 Dialog.heading(shell.card, options.Title, options.Icon)
@@ -21349,6 +21378,7 @@ end
 return Notifications
 end
 modules["Overlays/Panels"] = function()
+local Schema = import("Core/Schema")
 local Create = import("Core/Create")
 local Dialog = import("Overlays/Dialog")
 local Env = import("Core/Env")
@@ -21467,6 +21497,7 @@ end
 function Panels.changelog(window, options)
 Translate.collect(options)
 options = options or {}
+Schema.check("Changelog", options, Schema.changelog, nil, Schema.oneOf.changelog)
 local version = tostring(options.Version or window.options.Version or "")
 if version == "" then
 error("Changelog needs a Version", 3)
@@ -21542,6 +21573,7 @@ end
 function Panels.about(window, tab, options)
 Translate.collect(options)
 options = options or {}
+Schema.check("About", options, Schema.about, nil, Schema.oneOf.about)
 local section = tab:Section({ Title = options.Title or Strings.get("About"), Icon = "info", Side = options.Side })
 section:Paragraph({ Title = window.Title, Content = options.Description or window.Subtitle or "", Icon = window.Icon })
 if window.options.Version then
