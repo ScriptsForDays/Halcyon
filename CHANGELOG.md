@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A switch's thumb rides a spring. It widens while the row is held, stretches as it crosses, and two presses in a row turn it round without a jump.
+- `Motion = "Snappy" | "Smooth" | "Bouncy" | "Off"` on the window sets how everything moves. `Animations = false` now works when the window is made; it means `Motion = "Off"`.
+- The reduced motion setting in Roblox's own menu turns Halcyon's motion off. A player who picks Reduce motion in the settings tab overrides both it and the hub.
+- Debug knows the options of the key system, dialogs, the settings tab, the config block, About, the watermark and the keybind list.
 - Update entries take a `Title`, the feature's name, shown above its `Text` in the Updates tab and the What's new card.
 - Updates and the What's new card group changes under one label per kind, with a rule beside it. The release date and the changes line up with the release icon.
 - Outlines follow the Radius setting. Under Sharp, a notice's countdown outline is square-cornered like its card instead of staying round, and it stays concentric with the card when Radius changes.

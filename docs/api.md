@@ -213,7 +213,7 @@ Each built-in part is one option on `CreateWindow`. Leave it out for the default
 | `Drag` | on | Dragging the window by its top bar, or by the logo in the `Sidebar` header |
 | `Shadow` | on | The soft shadow under the window |
 | `Tooltips` | on | Hover tips on rows |
-| `Animations` | on | Motion. Off is the same as `SetReducedMotion(true)` |
+| `Animations` | on | Motion. Off is the same as `Motion = "Off"` |
 | `Blur` | off | A blur over the game while the window is open; a number sets its size *(default 12)* |
 | `CommandPalette` | off | Ctrl+K search over every tab and setting |
 | `NotificationCenter` | off | A bell in the top bar. Its badge counts notices since the player last looked; pressing it lists them with a Clear all button |

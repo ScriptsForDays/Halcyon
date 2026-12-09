@@ -256,8 +256,14 @@ function Window.new(library, options, access)
 			self.seenSpotlights[id] = true
 		end
 	end
-	if type(saved.reducedMotion) == "boolean" then
-		Motion.reduced = saved.reducedMotion
+	-- Only a choice the player made counts. Files written before 2.5 held
+	-- reducedMotion = false for everyone, so from those only true is a choice.
+	if saved.motion == "reduced" or saved.reducedMotion == true then
+		Motion.setPlayerChoice(true)
+	elseif saved.motion == "full" then
+		Motion.setPlayerChoice(false)
+	else
+		Motion.setPlayerChoice(nil)
 	end
 	if type(options.Theme) == "table" then
 		local added, message = Theme.add(options.Theme)
@@ -1953,7 +1959,7 @@ function Window:SetToggleOutline(enabled, color)
 end
 
 function Window:SetReducedMotion(reduced)
-	Motion.reduced = reduced == true
+	Motion.setPlayerChoice(reduced == true)
 	self:savePreferences()
 end
 
@@ -2019,7 +2025,7 @@ function Window:writePreferences()
 		theme = Theme.current.Name,
 		tabStyle = self.tabStyle,
 		scale = self.scale,
-		reducedMotion = Motion.reduced,
+		motion = if Motion.playerChoice() == nil then nil elseif Motion.playerChoice() then "reduced" else "full",
 		anonymous = self.profile.Anonymous,
 		toggleKey = if self.toggleKey then self.toggleKey.Name else "",
 		language = self.languagePicked,

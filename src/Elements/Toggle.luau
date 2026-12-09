@@ -1,3 +1,5 @@
+local UserInputService = game:GetService("UserInputService")
+
 local ColorPicker = require("./ColorPicker")
 local Create = require("../Core/Create")
 local Env = require("../Core/Env")
@@ -9,8 +11,10 @@ local Strings = require("../Core/Strings")
 local Styles = require("../Core/Styles")
 local Theme = require("../Core/Theme")
 
--- How far a moving thumb stretches toward where it is going.
-local STRETCH = 6
+-- The most a moving thumb stretches, how much of that each unit of speed
+-- adds (a full crossing peaks near 8 a second), how much a held thumb
+-- widens, and how far past either end it may swing.
+local STRETCH, STRETCH_PER_SPEED, PRESS, OVERSHOOT = 6, 0.8, 4, 0.1
 
 -- The shapes a switch's thumb can take (kind "Thumb").
 Styles.register("Thumb", "Circle", { width = 14, height = 14, corner = -1 })
@@ -239,34 +243,40 @@ function Toggle.new(container, options)
 		end
 	end
 
-	-- The thumb stretches toward where it is going, then settles there with a
-	-- small overshoot. A newer change cancels the settle of an older one.
-	local slideGeneration = 0
-	local function slide(timing)
-		local thumbWidth, thumbHeight = thumb.width, thumb.height
-		local rest = UDim2.new(0, if value then width - thumbWidth - inset else inset, 0.5, 0)
-		slideGeneration += 1
+	-- The thumb rides a spring from one side to the other. It stretches with
+	-- its speed, so two presses in a row turn it round without a jump, and it
+	-- widens a little while the row is held down.
+	local progress, speed, held = if value then 1 else 0, 0, 0
+	local function place()
+		local stretch = math.min(math.abs(speed) * STRETCH_PER_SPEED, STRETCH) + held * PRESS
+		local knobWidth = thumb.width + stretch
+		knob.Size = UDim2.fromOffset(knobWidth, thumb.height)
+		knob.Position = UDim2.new(0, inset + math.clamp(progress, -OVERSHOOT, 1 + OVERSHOOT) * (width - knobWidth - inset * 2), 0.5, 0)
+	end
+	local travel, squash
+	if knob then
+		travel = row.scope:add(Motion.follow(progress, function(reached, velocity)
+			progress, speed = reached, velocity
+			place()
+			-- Damped enough that the last swing stays under half a pixel on the
+			-- widest track; looser, the thumb ticks back and forth as it lands.
+		end, { response = 0.28, damping = 0.85 }))
+		squash = row.scope:add(Motion.follow(0, function(amount)
+			held = amount
+			place()
+		end, { response = 0.18, damping = 1 }))
+	end
+	local function slide(animated)
 		if word and not chip then
 			-- The word sits on the side the thumb left.
 			word.AnchorPoint = Vector2.new(if value then 0 else 1, 0.5)
 			word.Position = UDim2.new(if value then 0 else 1, if value then 8 else -8, 0.5, 0)
 		end
-		if not timing or Motion.reduced then
-			knob.Size = UDim2.fromOffset(thumbWidth, thumbHeight)
-			knob.Position = rest
-			return
+		if animated then
+			travel:to(if value then 1 else 0)
+		else
+			travel:snap(if value then 1 else 0)
 		end
-		local stretched = thumbWidth + STRETCH
-		Motion.tween(knob, "fast", {
-			Size = UDim2.fromOffset(stretched, thumbHeight),
-			Position = UDim2.new(0, if value then width - stretched - inset else inset, 0.5, 0),
-		})
-		local started = slideGeneration
-		task.delay(0.1, function()
-			if started == slideGeneration and not row.scope.cleaned then
-				Motion.tween(knob, "spring", { Size = UDim2.fromOffset(thumbWidth, thumbHeight), Position = rest })
-			end
-		end)
 	end
 
 	local hovered = false
@@ -316,7 +326,7 @@ function Toggle.new(container, options)
 		end
 		draw("fast")
 		if moved and knob then
-			slide("fast")
+			slide(true)
 		end
 		if self.Keybind then
 			self.Keybind.Active = value
@@ -356,7 +366,29 @@ function Toggle.new(container, options)
 
 	draw(nil)
 	if knob then
-		slide(nil)
+		slide(false)
+		-- A press can end anywhere on screen, so the release is watched there
+		-- for as long as the press lasts and no longer.
+		local release
+		row.scope:connect(row.frame.InputBegan, function(input)
+			local pressed = input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+			if not pressed or release or not row.frame.Interactable then
+				return
+			end
+			squash:to(1)
+			release = UserInputService.InputEnded:Connect(function(ended)
+				if ended.UserInputType == input.UserInputType then
+					release:Disconnect()
+					release = nil
+					squash:to(0)
+				end
+			end)
+		end)
+		row.scope:add(function()
+			if release then
+				release:Disconnect()
+			end
+		end)
 	end
 	if value then
 		-- A switch drawn on must mean the feature is on, so its Callback runs
