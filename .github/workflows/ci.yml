@@ -18,9 +18,13 @@ jobs:
         with:
           node-version: 22
 
+      # Pinned, so a new Luau release cannot change a result between two runs
+      # of the same commit. Raise it on purpose.
       - name: Install the Luau runtime
+        env:
+          LUAU_VERSION: "0.749"
         run: |
-          curl -fsSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          curl -fsSL -o luau.zip "https://github.com/luau-lang/luau/releases/download/${LUAU_VERSION}/luau-ubuntu.zip"
           unzip -q luau.zip -d "$HOME/luau"
           chmod +x "$HOME/luau/luau"
           echo "$HOME/luau" >> "$GITHUB_PATH"

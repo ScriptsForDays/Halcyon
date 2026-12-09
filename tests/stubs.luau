@@ -82,11 +82,43 @@ function task.cancel(thread)
 	cancelled[thread] = true
 end
 
-function Stub.flush()
+local function drain()
 	while #deferred > 0 do
 		local entry = table.remove(deferred, 1)
 		resume(entry.thread, table.unpack(entry.args, 1, entry.args.n))
 	end
+end
+
+-- Springs listen to RunService.PreRender only while something moves. flush()
+-- plays frames until nothing listens, so a test sees where a spring ends up
+-- the way it sees a finished tween. A listener that never lets go is an
+-- animation running at idle, and fails the suite. Set Stub.manualFrames to
+-- step frames with Stub.frame and look at motion part-way.
+local FRAME, FRAME_LIMIT = 1 / 60, 600
+local frameSignal, stuck = nil, false
+
+function Stub.flush()
+	drain()
+	if Stub.manualFrames or stuck or not frameSignal then
+		return
+	end
+	local played = 0
+	while #frameSignal.list > 0 do
+		played += 1
+		if played > FRAME_LIMIT then
+			stuck = true
+			table.insert(Stub.errors, `something still listens to PreRender after {FRAME_LIMIT} frames`)
+			return
+		end
+		frameSignal:Fire(FRAME)
+		drain()
+	end
+end
+
+function Stub.frame(seconds)
+	drain()
+	frameSignal:Fire(seconds or FRAME)
+	drain()
 end
 
 function Stub.advance(seconds)
@@ -574,7 +606,7 @@ local EVENTS = {}
 for _, name in
 	string.split(
 		"Activated,MouseEnter,MouseLeave,MouseButton1Down,MouseButton1Up,MouseButton1Click,InputBegan,InputChanged,"
-			.. "InputEnded,FocusLost,Focused,Destroying,ChildAdded,ChildRemoved,Changed,Heartbeat,RenderStepped,"
+			.. "InputEnded,FocusLost,Focused,Destroying,ChildAdded,ChildRemoved,Changed,Heartbeat,RenderStepped,PreRender,"
 			.. "CharacterAdded,Completed,SelectionGained,SelectionLost,TouchTap,ReturnPressedFromOnScreenKeyboard,"
 			.. "PlayerAdded,PlayerRemoving,MouseButton2Click,DescendantAdded,MouseMoved,TeleportInitFailed",
 		","
@@ -965,6 +997,7 @@ end
 
 local game = newInstance("DataModel")
 rawget(game, "props").PlaceId = 1
+frameSignal = game:GetService("RunService").PreRender
 local workspace = game:GetService("Workspace")
 workspace.CurrentCamera = newInstance("Camera")
 workspace.CurrentCamera.ViewportSize = viewport
