@@ -990,6 +990,55 @@
 			"value": "nil"
 		},
 		{
+			"kind": "Pad",
+			"looks": [],
+			"notFor": "One number (use Slider), or two numbers that have nothing to do with each other (use two Sliders).",
+			"options": [
+				{
+					"doc": "Where the dot starts, as a Vector2. Left out, the middle of the range. It is shown, not sent to the Callback.",
+					"name": "Default",
+					"type": "Vector2"
+				},
+				{
+					"default": "120",
+					"doc": "The box's height in pixels, from 72 to 320.",
+					"name": "Height",
+					"type": "number"
+				},
+				{
+					"default": "true",
+					"doc": "false runs the Callback once when a drag ends, not at every move.",
+					"name": "Live",
+					"type": "boolean"
+				},
+				{
+					"default": "1",
+					"doc": "The largest value: a number for both axes, or a Vector2 for each. Right and up are the larger values.",
+					"name": "Max",
+					"type": "number | Vector2"
+				},
+				{
+					"default": "-1",
+					"doc": "The smallest value: a number for both axes, or a Vector2 for each.",
+					"name": "Min",
+					"type": "number | Vector2"
+				},
+				{
+					"doc": "Both numbers snap to multiples of this. Left out, they move freely and show two decimals.",
+					"name": "Step",
+					"type": "number"
+				},
+				{
+					"doc": "Text after each number in the readout, such as \" px\".",
+					"name": "Suffix",
+					"type": "string"
+				}
+			],
+			"summary": "Two numbers picked together by moving a dot in a box: an aim offset, a spot on a map, a crosshair's place.",
+			"untitled": false,
+			"value": "Vector2"
+		},
+		{
 			"kind": "PageLink",
 			"looks": [],
 			"options": [

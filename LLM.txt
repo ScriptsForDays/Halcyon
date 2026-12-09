@@ -29,6 +29,8 @@ Longer human docs: docs/api.md, docs/styles.md, docs/key-system.md, docs/themes.
 - An update entry's `Kind` may also be written Added, Changed, Fix and so on; an unknown kind shows as New.
 - `Styles = { Navigation = "Rail", Minimize = "Pill" }` works like every other kind.
 - A notice's methods take a dot or a colon.
+- New control: `Pad`, two numbers picked together by moving a dot in a box.
+- The update log counts its changes (`Counts`, on by default). Ten more presets, `Stroke`, a number for `Radius`, `Columns = 1`.
 
 ## Names from other libraries
 
@@ -344,6 +346,7 @@ What `Get()` returns, what the Callback receives, and what a config saves. `Set`
 | let only one of several modes be on | Toggle with the same `Exclusive` group, or Segmented/Radio |
 | ask before a risky feature turns on | Toggle `Confirm = "why it's risky"` |
 | pick a number | Slider; Stepper for small exact counts; Knob for a compact dial |
+| pick two numbers that belong together (an offset, a spot on a map) | Pad |
 | pick from a list | Segmented (2-4), Radio (2-6), Dropdown (many or dynamic), List (visible, reorderable), Tiles (with icons), ItemGrid (inventory with pictures, counts, rarity) |
 | type text and check it | Input with `Validate` |
 | show a live figure | Stat/Stats; Gauge for a share of a maximum; Graph or Chart for history and comparisons |
@@ -557,6 +560,14 @@ Each entry: what it is for, when not to use it, options with defaults, value and
 - For: a 3D preview of a model (a pet, a weapon, the player's character).
 - Options: `Model` (any Model or BasePart; copied, never moved), `Character = true` (the local character, refreshed on respawn), `Height` [180], `Spin` (degrees a second, only while its tab shows), `Distance` (fitted when left out), `FieldOfView` [40].
 - Value: the source model. `Set(model)` swaps it; `ResetView()` turns it back. Drag to turn it.
+
+### Pad
+
+- For: two numbers picked together by moving a dot in a box: an aim offset, a position on a map, where a crosshair sits. Not for: one number (Slider), or two unrelated numbers (two Sliders).
+- Options: `Min` [-1] and `Max` [1] (a number for both axes, or a Vector2 for each), `Step`, `Default` (Vector2) [the middle], `Height` [120], `Suffix`, `Live` [true; false runs the Callback when the drag ends].
+- Value: Vector2. Right and up are the larger values. `Set(Vector2.new(x, y))`. Saved in configs with a `Flag`.
+- Example: `Aim:Pad({ Title = "Aim offset", Min = -10, Max = 10, Step = 0.5, Suffix = " px", Flag = "AimOffset", Callback = function(offset) end })`
+- Mistakes: reading `value[1]`; the value is a Vector2, so use `.X` and `.Y`.
 
 ### Gauge and Knob
 - Gauge: a ring the hub fills (health, cooldown, progress to a goal). Options: `Value`, `Min` [0], `Max` [100], `Suffix`, `Format`, `Size` [72], `Thickness`, `Role` ["accent"], `Thresholds = { { At = 0.25, Role = "danger" } }` (the role at or below that share). `Set(n)` eases the ring.
@@ -1128,7 +1139,7 @@ These go on any control, next to its own options.
 
 ### Controls
 
-44 kinds. Each is a method on a tab, section, group, page or sheet, and takes the shared options above as well as its own.
+45 kinds. Each is a method on a tab, section, group, page or sheet, and takes the shared options above as well as its own.
 
 #### Accordion
 
@@ -1482,6 +1493,22 @@ Value: `nil`.
 | `Items` | `{ MenuItem }` |  | The menu's actions, each { Title, Icon, Callback, Danger, Disabled }, or { Divider = true } for a rule. |
 | `Text` | `string` | `"Actions"` | The word on the button. |
 | `Width` | `number` | `200` | The open menu's width in pixels. |
+
+#### Pad
+
+Two numbers picked together by moving a dot in a box: an aim offset, a spot on a map, a crosshair's place. Not for: One number (use Slider), or two numbers that have nothing to do with each other (use two Sliders).
+
+Value: `Vector2`.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `Default` | `Vector2` |  | Where the dot starts, as a Vector2. Left out, the middle of the range. It is shown, not sent to the Callback. |
+| `Height` | `number` | `120` | The box's height in pixels, from 72 to 320. |
+| `Live` | `boolean` | `true` | false runs the Callback once when a drag ends, not at every move. |
+| `Max` | `number \| Vector2` | `1` | The largest value: a number for both axes, or a Vector2 for each. Right and up are the larger values. |
+| `Min` | `number \| Vector2` | `-1` | The smallest value: a number for both axes, or a Vector2 for each. |
+| `Step` | `number` |  | Both numbers snap to multiples of this. Left out, they move freely and show two decimals. |
+| `Suffix` | `string` |  | Text after each number in the readout, such as " px". |
 
 #### PageLink
 

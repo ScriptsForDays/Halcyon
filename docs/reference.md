@@ -183,7 +183,7 @@ These go on any control, next to its own options.
 
 ## Controls
 
-44 kinds. Each is a method on a tab, section, group, page or sheet, and takes the shared options above as well as its own.
+45 kinds. Each is a method on a tab, section, group, page or sheet, and takes the shared options above as well as its own.
 
 ### Accordion
 
@@ -537,6 +537,22 @@ Value: `nil`.
 | `Items` | `{ MenuItem }` |  | The menu's actions, each { Title, Icon, Callback, Danger, Disabled }, or { Divider = true } for a rule. |
 | `Text` | `string` | `"Actions"` | The word on the button. |
 | `Width` | `number` | `200` | The open menu's width in pixels. |
+
+### Pad
+
+Two numbers picked together by moving a dot in a box: an aim offset, a spot on a map, a crosshair's place. Not for: One number (use Slider), or two numbers that have nothing to do with each other (use two Sliders).
+
+Value: `Vector2`.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `Default` | `Vector2` |  | Where the dot starts, as a Vector2. Left out, the middle of the range. It is shown, not sent to the Callback. |
+| `Height` | `number` | `120` | The box's height in pixels, from 72 to 320. |
+| `Live` | `boolean` | `true` | false runs the Callback once when a drag ends, not at every move. |
+| `Max` | `number \| Vector2` | `1` | The largest value: a number for both axes, or a Vector2 for each. Right and up are the larger values. |
+| `Min` | `number \| Vector2` | `-1` | The smallest value: a number for both axes, or a Vector2 for each. |
+| `Step` | `number` |  | Both numbers snap to multiples of this. Left out, they move freely and show two decimals. |
+| `Suffix` | `string` |  | Text after each number in the readout, such as " px". |
 
 ### PageLink
 
