@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `docs/reference.md` and the end of `LLM.txt` list every option with its type, default and the words it takes. They are generated from the code, as is `dist/halcyon.api.json` for tools.
+- Four small complete hubs in `examples/`, each run by the tests, and `docs/prompts.md` with what to paste before asking an AI for a hub.
+- `Debug = true` checks the options of the key system, dialogs, tab notices, the settings tab, the config block, About, the What's new card, the watermark, the keybind list and the quick bar.
 - Names carried over from other hub libraries work: `CreateTab`, `CreateSection`, `CreateToggle` and `AddToggle` (and the same for every control), with options such as `Name`, `CurrentValue`, `Options`, `Increment` and `Range = { min, max }`, and an id in front of the options, which becomes the `Flag`. With `Debug = true` a line says what Halcyon calls each one.
 - `Debug = true` also names a known option given a word it doesn't take, such as `Density = "Compat"`, and lists the words it does take.
 - A notice's methods work with a colon as well as a dot: `notice:SetProgress(0.5)`.

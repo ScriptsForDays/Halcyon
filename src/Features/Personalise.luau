@@ -3,6 +3,7 @@
 -- notice position, gradient accent, colour-blind-friendly status colours
 -- and their own themes.
 
+local Schema = require("../Core/Schema")
 local Create = require("../Core/Create")
 local Env = require("../Core/Env")
 local Notifications = require("../Overlays/Notifications")
@@ -210,6 +211,7 @@ end
 -- AccentGradient, SafeStatus.
 function Personalise.section(window, tab, options)
 	options = options or {}
+	Schema.check("PersonaliseSection", options, Schema.personalise, nil, Schema.oneOf.personalise)
 	local personal = window.personal
 	local section = tab:Section({ Title = options.Title or Strings.get("Personalise"), Icon = "paintbrush", Side = options.Side })
 	window.personalRows = window.personalRows or {}

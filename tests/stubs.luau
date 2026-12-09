@@ -606,7 +606,7 @@ local EVENTS = {}
 for _, name in
 	string.split(
 		"Activated,MouseEnter,MouseLeave,MouseButton1Down,MouseButton1Up,MouseButton1Click,InputBegan,InputChanged,"
-			.. "InputEnded,FocusLost,Focused,Destroying,ChildAdded,ChildRemoved,Changed,Heartbeat,RenderStepped,PreRender,"
+			.. "InputEnded,FocusLost,Focused,Destroying,ChildAdded,ChildRemoved,Changed,Heartbeat,RenderStepped,PreRender,Stepped,JumpRequest,"
 			.. "CharacterAdded,Completed,SelectionGained,SelectionLost,TouchTap,ReturnPressedFromOnScreenKeyboard,"
 			.. "PlayerAdded,PlayerRemoving,MouseButton2Click,DescendantAdded,MouseMoved,TeleportInitFailed",
 		","
@@ -1001,6 +1001,8 @@ frameSignal = game:GetService("RunService").PreRender
 local workspace = game:GetService("Workspace")
 workspace.CurrentCamera = newInstance("Camera")
 workspace.CurrentCamera.ViewportSize = viewport
+workspace.CurrentCamera.FieldOfView = 70
+workspace.DistributedGameTime = 0
 
 do
 	local players = game:GetService("Players")
@@ -1010,6 +1012,7 @@ do
 	player.UserId = 1
 	newInstance("PlayerGui").Parent = player
 	player.Parent = players
+	player.CameraMaxZoomDistance = 128
 	players.LocalPlayer = player
 
 	local input = game:GetService("UserInputService")

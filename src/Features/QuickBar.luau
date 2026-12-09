@@ -5,6 +5,7 @@
 -- Items: a toggle's Flag or handle (pressing flips it and the bar shows
 -- its state), or { Title, Icon, Callback } for a button.
 
+local Schema = require("../Core/Schema")
 local Create = require("../Core/Create")
 local Drag = require("../Core/Drag")
 local Env = require("../Core/Env")
@@ -14,6 +15,7 @@ local QuickBar = {}
 
 function QuickBar.new(window, options)
 	options = options or {}
+	Schema.check("QuickBar", options, Schema.quickBar, nil, Schema.oneOf.quickBar)
 	local scope = window.scope:child()
 	local touch = window.library.touch
 	local size = if touch then 44 else 36

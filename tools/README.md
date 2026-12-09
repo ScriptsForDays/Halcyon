@@ -8,6 +8,9 @@ Everything here runs with Node, plus the standalone `luau` binary for the files 
 | `test.mjs` | Runs every `tests/*.test.luau` against the bundle, then the three checks below. An argument keeps only the suites whose file name contains it |
 | `check-schema.mjs` | Every `options.Name` the sources read is listed in `src/Core/Schema.luau`; with `--docs`, `LLM.txt` mentions every option the schema lists |
 | `check-strings.mjs` | Every built-in text has a line in each language pack, and no pack holds a line nothing uses |
+| `api-docs.luau` | What each option does and its default, one line each. The generated docs take their wording from here |
+| `check-api.mjs` | Every option in the schema is described in `api-docs.luau`, and nothing else is |
+| `gen-api.mjs` | Writes `dist/halcyon.api.json`, `docs/reference.md` and the reference at the end of `LLM.txt` from the schema, the descriptions and the built library. `--check` fails when one is stale |
 | `check-tools.mjs` | The bundler's own guards still catch what they are for |
 | `gen-types.luau` | Prints the types file from the schema; `bundle.mjs` runs it |
 | `build-icons.mjs` | Downloads the pinned Lucide pack and writes `src/Core/IconData.luau`. Needs the network; run it only to add an icon |

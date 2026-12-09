@@ -11,6 +11,7 @@ Halcyon is a Roblox UI library for script hubs. Hubs load one file, `dist/Halcyo
 | Every test and check | `npm test` |
 | Suites whose file name contains a word | `node tools/test.mjs motion` |
 | Rebuild the built-in icon table | `npm run icons` |
+| Rewrite the generated reference only | `node tools/gen-api.mjs` |
 
 Building and testing need Node and the standalone `luau` binary on PATH (or `LUAU_BIN`). CI runs the build check and the tests on every push.
 
@@ -91,14 +92,14 @@ The stubs have no layout and a forgiving tween, so they prove values, callbacks,
 **A new control**
 1. `src/Elements/<Name>.luau`, built on `Row.new`, returning the row's `handle` with `Get` and `Set`.
 2. Add it to `MODULES` in `Elements/Registry.luau`.
-3. Add its options and value type to `Schema.elements` in `Core/Schema.luau`.
+3. Add its options and value type to `Schema.elements` in `Core/Schema.luau`. Describe it and each option in `tools/api-docs.luau`.
 4. Any text it shows on its own goes through `Strings.get("...")`, with a line in each of the eight files in `Locales/`.
 5. A test in `tests/`, an entry in `LLM.txt` and `docs/api.md`, a line in `example/Example.luau`, a variant in `tools/studio-sweep.luau`.
 6. `npm run build`, `npm test`, then Studio.
 
 **A new look for an existing control**: `Styles.register` after the existing looks in the control's file, draw it from the spec, add it to the looks list in `LLM.txt` and `docs/styles.md`, add a test in `tests/styles.test.luau` or the control's suite.
 
-**A new option on something that exists**: read it as `options.Name`, add it to the right table in `Core/Schema.luau`, mention it in `LLM.txt`. The tests fail if either is missing.
+**A new option on something that exists**: read it as `options.Name`, add it to the right table in `Core/Schema.luau`, describe it in `tools/api-docs.luau`, then `npm run build`, which rewrites `docs/reference.md`, `dist/halcyon.api.json` and the reference at the end of `LLM.txt`. The tests fail if any of these is missing or stale. If it takes one of a few words, list them in `Schema.oneOf`.
 
 **A new theme**: a palette with every role in `Themes/Palettes.luau`; `tests/core.test.luau` checks each text role's contrast.
 

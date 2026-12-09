@@ -5,6 +5,7 @@
 -- any tab or section with Window:ConfigSection(target), and the Settings
 -- tab uses the same block.
 
+local Schema = require("../Core/Schema")
 local Env = require("../Core/Env")
 local Strings = require("../Core/Strings")
 
@@ -77,6 +78,7 @@ end
 -- false leaves out the copy and paste rows.
 function ConfigSection.build(window, target, options)
 	options = options or {}
+	Schema.check("ConfigSection", options, Schema.configSection, nil, Schema.oneOf.configSection)
 	local section = target
 	if type(target.Section) == "function" then
 		section = target:Section({ Title = options.Title or Strings.get("Configs"), Icon = options.Icon or "save", Side = options.Side })
