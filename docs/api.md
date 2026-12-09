@@ -498,7 +498,7 @@ prediction:Section({ Title = "Lead" }):Slider({ Title = "Lead time", Flag = "Lea
 
 ### New elements
 
-`Viewport` (3D preview), `Gauge`, `Knob`, `Chart` (`Type = "Donut" | "Pie" | "Line" | "Bars"`), `ItemGrid` (inventory with rarities), `Waypoints` (saved places). Options in LLM.txt.
+`Viewport` (3D preview), `Gauge`, `Knob`, `Pad` (two numbers picked by moving a dot in a box), `Chart` (`Type = "Donut" | "Pie" | "Line" | "Bars"`), `ItemGrid` (inventory with rarities), `Waypoints` (saved places). Options in LLM.txt.
 
 ### Moving backgrounds
 

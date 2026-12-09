@@ -568,6 +568,19 @@ return {
 				Page = { "The sub-page a press on the row opens." },
 			},
 		},
+		Pad = {
+			summary = "Two numbers picked together by moving a dot in a box: an aim offset, a spot on a map, a crosshair's place.",
+			notFor = "One number (use Slider), or two numbers that have nothing to do with each other (use two Sliders).",
+			options = {
+				Default = { "Where the dot starts, as a Vector2. Left out, the middle of the range. It is shown, not sent to the Callback." },
+				Height = { "The box's height in pixels, from 72 to 320.", default = "120" },
+				Live = { "false runs the Callback once when a drag ends, not at every move.", default = "true" },
+				Max = { "The largest value: a number for both axes, or a Vector2 for each. Right and up are the larger values.", default = "1" },
+				Min = { "The smallest value: a number for both axes, or a Vector2 for each.", default = "-1" },
+				Step = { "Both numbers snap to multiples of this. Left out, they move freely and show two decimals." },
+				Suffix = { "Text after each number in the readout, such as \" px\"." },
+			},
+		},
 		Paragraph = {
 			summary = "A titled block of explanation, with a picture and buttons if wanted.",
 			options = {

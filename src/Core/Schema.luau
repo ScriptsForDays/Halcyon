@@ -179,6 +179,18 @@ Schema.elements = {
 		},
 	},
 	Accordion = { value = "string", options = { Content = "string", Open = "boolean" } },
+	Pad = {
+		value = "Vector2",
+		options = {
+			Min = "number | Vector2",
+			Max = "number | Vector2",
+			Step = "number",
+			Default = "Vector2",
+			Height = "number",
+			Suffix = "string",
+			Live = "boolean",
+		},
+	},
 	Paragraph = {
 		value = "string",
 		options = { Content = "string", Image = "Image", ImageSize = "number", Buttons = "{ { Title: string, Variant: string?, Callback: Callback? } }" },

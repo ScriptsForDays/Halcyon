@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New control: `Pad`, for two numbers picked together by moving a dot in a box, such as an aim offset or a spot on a map. Its value is a Vector2.
 - The update log counts its changes. Each kind's heading carries how many it holds, and a line under the release's title reads "4 new  1 fixed  1 removed" and stays when the release is folded. The What's new card shows the count beside each kind too. `Counts = false` leaves them out.
 - Ten more presets: Carbon, Soft, Brutal, Terminal, Ink, Bubble, Mac, Overlay, Paper and Couch. A preset can now carry a theme, a font and a motion style as well as looks.
 - `Radius` takes a number from 0 to 2, `Stroke = "Bold"` (or a number) thickens every outline, and `Columns = 1` keeps sections in one column on a wide window.

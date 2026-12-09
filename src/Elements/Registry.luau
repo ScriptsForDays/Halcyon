@@ -27,6 +27,7 @@ local MODULES = {
 	Segmented = require("./Segmented"),
 	Stepper = require("./Stepper"),
 	Progress = require("./Progress"),
+	Pad = require("./Pad"),
 	Paragraph = require("./Paragraph"),
 	Label = require("./Label"),
 	Divider = require("./Divider"),
