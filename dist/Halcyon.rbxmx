@@ -3429,7 +3429,7 @@ Bouncy = { pace = 1.1, damping = 0.7 },
 Off = { pace = 1, damping = 1 },
 }
 local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
-local LENGTHS = {
+local TIMINGS = {
 fast = { 0.12, Enum.EasingStyle.Quad, Out },
 base = { 0.2, Enum.EasingStyle.Quint, Out },
 slow = { 0.35, Enum.EasingStyle.Quint, Out },
@@ -3442,7 +3442,7 @@ local Motion = { reduced = false, style = "Smooth" }
 local timings = {}
 local function buildTimings()
 local pace = STYLES[Motion.style].pace
-for name, length in LENGTHS do
+for name, length in TIMINGS do
 timings[name] = TweenInfo.new(length[1] * pace, length[2], length[3])
 end
 end
