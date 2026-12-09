@@ -33,8 +33,8 @@ The example hub's **Looks** tab shows every look side by side, each with the lin
 | `Ink` | Outlines only: outlined sections and buttons, Circle toggles, an underline on the open tab |
 | `Bubble` | Round and roomy: tall rows, Large toggles, Thick sliders, Filled buttons, bouncy motion |
 | `Mac` | Coloured dots for the window buttons, tabs along the top, round cards |
-| `Overlay` | See-through window with no shadow, an icon rail, no boxes round sections; for a menu left open during play |
-| `Paper` | The light Latte theme, tall rows, no boxes, outlined buttons |
+| `Overlay` | See-through window with no shadow, an icon rail, rows on their own tiles; for a menu left open during play |
+| `Paper` | The light Latte theme, tall rows, each row on its own tile in place of section boxes, outlined buttons |
 | `Couch` | The largest text and tallest rows, with the focus ring on; for a television and a gamepad |
 
 A preset can set any window option, including `Theme`, `Font` and `Motion`. `Radius` also takes a number from 0 to 2, `Stroke = "Bold"` (or a number) thickens every outline, and `Columns = 1` keeps sections in a single column.

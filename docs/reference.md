@@ -1,6 +1,6 @@
 # Reference
 
-Every option in Halcyon 2.4.1. This page is generated from the library's own option schema by `tools/gen-api.mjs`; to change the wording, edit `tools/api-docs.luau`.
+Every option in Halcyon 2.5.0. This page is generated from the library's own option schema by `tools/gen-api.mjs`; to change the wording, edit `tools/api-docs.luau`.
 
 ## CreateWindow
 
