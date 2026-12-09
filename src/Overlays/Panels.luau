@@ -100,9 +100,10 @@ function Panels.loading(window, options)
 	return loader
 end
 
--- A kind's name in its colour, with a hairline running to the edge. The update
--- log and the What's new card both draw their kinds this way.
-function Panels.kindLabel(parent, kind, role, icon)
+-- A kind's name in its colour, how many changes it holds, and a hairline
+-- running to the edge. The update log and the What's new card both draw
+-- their kinds this way. `count` nil leaves the number out.
+function Panels.kindLabel(parent, kind, role, icon, count)
 	local head = Create.new("Frame", {
 		Name = "Kind",
 		Size = UDim2.new(1, 0, 0, 16),
@@ -123,10 +124,29 @@ function Panels.kindLabel(parent, kind, role, icon)
 		Theme = { TextColor3 = role },
 		Parent = head,
 	})
+	if count then
+		-- A tinted pill, round for one digit and wider for more.
+		local pill = Create.new("TextLabel", {
+			Name = "Count",
+			Size = UDim2.fromOffset(0, 16),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = tostring(count),
+			TextSize = 12,
+			Weight = "bold",
+			TextXAlignment = Enum.TextXAlignment.Center,
+			BackgroundTransparency = 0.85,
+			LayoutOrder = 2,
+			Theme = { BackgroundColor3 = role, TextColor3 = role },
+			Parent = head,
+		})
+		Create.corner(-1, pill)
+		Create.padding(pill, 5, 0)
+		Create.new("UISizeConstraint", { MinSize = Vector2.new(16, 16), Parent = pill })
+	end
 	local rule = Hairline.new("X", "stroke", {
 		Name = "Rule",
 		Size = UDim2.fromScale(0, 0),
-		LayoutOrder = 2,
+		LayoutOrder = 3,
 		Parent = head,
 	})
 	Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill, Parent = rule })
@@ -169,7 +189,7 @@ function Panels.changelog(window, options)
 				Parent = list,
 			})
 			Create.list(body, "Vertical", 10)
-			Panels.kindLabel(body, kind, role, ICONS[kind])
+			Panels.kindLabel(body, kind, role, ICONS[kind], if options.Counts ~= false then #items else nil)
 			for itemIndex, change in items do
 				local text, title = change.text, change.title
 				local column = Create.new("Frame", {

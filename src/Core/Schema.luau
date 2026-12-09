@@ -609,6 +609,7 @@ Schema.changelog = {
 	Entries = "{ string | { Kind: string?, Title: string?, Text: string? } }",
 	Button = "string",
 	Force = "boolean",
+	Counts = "boolean",
 }
 
 -- Window:About(tab, options).
