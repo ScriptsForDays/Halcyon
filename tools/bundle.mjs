@@ -11,7 +11,9 @@
 //
 // Every source module uses relative string requires ("./Signal", "../Core/Theme").
 // Each is resolved at build time, so a require that points nowhere fails here
-// and never at runtime. Run with --check to fail when dist/ trails src/.
+// and never at runtime. So do two modules that require each other, and a
+// string that spans lines (the bundle trims every line, which would change
+// it). Run with --check to fail when dist/ trails src/.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
@@ -64,18 +66,145 @@ const IMPORT = [
 	"end",
 ].join("\n");
 
+// The line a string that spans lines starts on, or 0. Only a long bracket
+// string, a backslash before a line break and \z can do that in Luau.
+export function multilineString(source) {
+	let position = 0;
+	let line = 1;
+	const longBracket = () => /^\[(=*)\[/.exec(source.slice(position, position + 16));
+	// Moves past a long bracket and says whether it held a line break.
+	const skipLong = (level) => {
+		const close = `]${"=".repeat(level)}]`;
+		const end = source.indexOf(close, position);
+		const stop = end < 0 ? source.length : end + close.length;
+		const breaks = source.slice(position, stop).split("\n").length - 1;
+		line += breaks;
+		position = stop;
+		return breaks > 0;
+	};
+	// Reads code up to the `}` that ends an interpolation, or to the end.
+	const code = (untilBrace) => {
+		let depth = 0;
+		while (position < source.length) {
+			const char = source[position];
+			if (char === "\n") {
+				line += 1;
+				position += 1;
+			} else if (source.startsWith("--", position)) {
+				position += 2;
+				const long = longBracket();
+				if (long) {
+					skipLong(long[1].length);
+				} else {
+					const end = source.indexOf("\n", position);
+					position = end < 0 ? source.length : end;
+				}
+			} else if (char === '"' || char === "'" || char === "`") {
+				const found = quoted(char);
+				if (found) {
+					return found;
+				}
+			} else if (char === "[" && longBracket()) {
+				const start = line;
+				if (skipLong(longBracket()[1].length)) {
+					return start;
+				}
+			} else if (untilBrace && char === "{") {
+				depth += 1;
+				position += 1;
+			} else if (untilBrace && char === "}") {
+				if (depth === 0) {
+					return 0;
+				}
+				depth -= 1;
+				position += 1;
+			} else {
+				position += 1;
+			}
+		}
+		return 0;
+	};
+	const quoted = (quote) => {
+		const start = line;
+		position += 1;
+		while (position < source.length && source[position] !== quote && source[position] !== "\n") {
+			if (source[position] === "\\") {
+				if (source[position + 1] === "\n" || source[position + 1] === "z") {
+					return start;
+				}
+				position += 2;
+			} else if (quote === "`" && source[position] === "{") {
+				position += 1;
+				const found = code(true);
+				if (found) {
+					return found;
+				}
+				position += 1;
+			} else {
+				position += 1;
+			}
+		}
+		if (source[position] === quote) {
+			position += 1;
+		}
+		return 0;
+	};
+	return code(false);
+}
+
+// The first chain of modules that leads back to where it started, or null.
+export function requireCycle(graph) {
+	const done = new Set();
+	const path = [];
+	const visit = (key) => {
+		const at = path.indexOf(key);
+		if (at >= 0) {
+			return [...path.slice(at), key];
+		}
+		if (done.has(key)) {
+			return null;
+		}
+		path.push(key);
+		for (const next of graph.get(key) || []) {
+			const cycle = visit(next);
+			if (cycle) {
+				return cycle;
+			}
+		}
+		path.pop();
+		done.add(key);
+		return null;
+	};
+	for (const key of graph.keys()) {
+		const cycle = visit(key);
+		if (cycle) {
+			return cycle;
+		}
+	}
+	return null;
+}
+
 // One `modules["Key"] = function() ... end` block per source file.
 function definitions() {
 	const files = listModules(SRC);
 	const keys = new Set(files.map(moduleKey));
 	const version = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
+	const graph = new Map();
 	const blocks = files.map((file) => {
 		const key = moduleKey(file);
-		const source = readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(REQUIRE, (_, target) => {
+		const original = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+		const spanning = multilineString(original);
+		if (spanning > 0) {
+			throw new Error(`${key}: the string on line ${spanning} spans lines, and the bundle trims each line. Join it from one-line strings.`);
+		}
+		const needs = [];
+		graph.set(key, needs);
+		const source = original.replace(REQUIRE, (_, target) => {
 			const resolved = posix.normalize(posix.join(posix.dirname(key), target));
 			if (!keys.has(resolved)) {
 				throw new Error(`${key}: require("${target}") resolves to ${resolved}, which does not exist`);
 			}
+			needs.push(resolved);
 			return `import("${resolved}")`;
 		});
 		// Whole-line comments, blank lines and indentation are left out to
@@ -90,6 +219,10 @@ function definitions() {
 			.replace("__VERSION__", version);
 		return `modules["${key}"] = function()\n${body}\nend`;
 	});
+	const cycle = requireCycle(graph);
+	if (cycle) {
+		throw new Error(`these modules require each other: ${cycle.join(" -> ")}`);
+	}
 	return { blocks, version };
 }
 

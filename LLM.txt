@@ -218,7 +218,7 @@ Tabs, sections and elements take, when made: `Visible = false`, `Disabled = true
 - Panels: `Sheet({ Title, Width = 340 })` (slides over the page; takes element calls; `Open()`, `Close()`, `IsOpen`), `QuickBar({ Items = { "Flag", toggleHandle, { Title, Icon, Callback } } })` (floating bar that stays while the window is hidden; `Add(item)`, `SetVisible`, `Destroy`)
 - Configs: `SaveConfig(name)`, `LoadConfig(name)`, `DeleteConfig(name)`, `ConfigExists(name)`, `ListConfigs()`, `SetAutoload(name)`, `GetAutoload()`, `LoadAutoload()` (all return `ok, message` where relevant)
 - Values: `GetValues()` -> flag = value, `SetValues(table, silent)` -> count set, `ResetValues()`, `Undo()` -> ok, message (restores what the last LoadConfig, ImportConfig, SetValues or ResetValues replaced)
-- Share codes: `ExportConfig()` -> "Halcyon1:..." text, `ImportConfig(code)` -> ok, message. No file functions needed; players paste codes to each other.
+- Share codes: `ExportConfig()` -> "Halcyon1:..." text, `ImportConfig(code)` -> ok, message. No file functions needed; players paste codes to each other. `ConfigSection(target, { Title, Icon, Side, ShareCodes = false })` leaves the copy and paste rows out.
 - Search: `Search(text)`, `JumpToMatch(1 or -1)` -> the row it landed on
 - Other: `SetBackground(spec)`, `SetLanguage(code)` (saved; applies fully on the next run), `CheckForUpdate()`, `ClearNotifications()`
 - Ending: `RequestUnload()` (asks first unless ConfirmUnload = false), `Unload()`
@@ -850,7 +850,7 @@ local notice = Window:Notify({
 
 ## Dialogs and panels
 
-- `Window:Dialog({ Title, Content, Icon, Dismissible, Buttons = { { Title, Variant = "Primary" | "Danger" | "Ghost", Delay = seconds, Callback } } })`. Name buttons by outcome ("Delete", "Keep"). `Delay` holds a button back with a countdown. Dismissible: a press outside or Escape closes.
+- `Window:Dialog({ Title, Content, Icon, Dismissible, Buttons = { { Title, Variant = "Primary" | "Danger" | "Ghost", Delay = seconds, Callback } } })`. Name buttons by outcome ("Delete", "Keep"). `Delay` holds a button back with a countdown. Dismissible: a press outside or Escape closes. `OnClose = function() end` runs when the dialog closes, whichever way it closed.
 - `Window:Loading({ Title, Text, Icon })` -> `{ SetProgress(fraction, text), Done() }`: report real setup steps only.
 - `Window:Changelog({ Version, Title, Entries = { { Kind, Text } }, Force })`: a What's new card shown once per version.
 - `Window:About(tab, { Description, Credits = { { Name, Role } }, Discord, Links = { { Title, Url } } })`: links copy on press.
@@ -886,6 +886,7 @@ Images over 5 MB are refused. Without getcustomasset (Studio, some executors) an
 ## Personalisation and settings
 
 - `Window:SettingsTab({ Title, Icon, Group, ScaleControl = "Slider", Personalise = true, ThemeBuilder = true, ... })`. Rows Theme, Accent, Navigation, Scale, ReduceMotion, MenuKey, Minimize, Anonymous, Configs, Unload are on unless set false. Personalise and ThemeBuilder are off unless true.
+- `Window:PersonaliseSection(tab, { Title, Side, Font, TextSize, Corners, Density, Transparency, NoticePosition, AccentGradient, SafeStatus })`: each control shows unless set false.
 - `Window:SetPersonal(key, value)` with Font, TextSize, Radius, Density, Transparency (0-0.6), NoticePosition, AccentGradient, SafeStatus. Saved per player.
 - `Window:Watermark({ Fields = { "Title", "User", "Executor", "FPS", "Ping", "Time", "Date", "text", fn }, Style, Position })` and `Window:KeybindList({ Title, Style, Position })` -> `{ SetVisible, Destroy }`.
 

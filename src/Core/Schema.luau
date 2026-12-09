@@ -492,6 +492,119 @@ Schema.window = {
 	UpdateLog = "boolean | { [string]: any }",
 }
 
+-- KeySystem = { ... } on the window, and Halcyon:Authenticate(options). With
+-- one tier, Keys, Validate, Remote and Link sit here instead of in Tiers.
+Schema.keySystem = {
+	Title = "string",
+	Note = "string",
+	Icon = "Image",
+	Keys = "{ string }",
+	Validate = "(string) -> (any, any?)",
+	Remote = "{ [string]: any }",
+	Link = "string",
+	Tiers = "{ { [string]: any } }",
+	DefaultTier = "string",
+	SaveKey = "boolean",
+	ShowExpiry = "boolean",
+	MaxAttempts = "number",
+	Cooldown = "number",
+	Reprompt = "boolean",
+	ButtonEffect = "string",
+	Discord = "string | { [string]: any }",
+	OnSuccess = "(any) -> ()",
+	OnFail = "(string) -> ()",
+}
+
+-- Window:Dialog(options).
+Schema.dialog = {
+	Title = "string",
+	Content = "string",
+	Icon = "Image",
+	Buttons = "{ { Title: string, Variant: string?, Delay: number?, Callback: Callback? } }",
+	Width = "number",
+	Dismissible = "boolean",
+	OnClose = "() -> ()",
+}
+
+-- The callout a tab shows above its sections.
+Schema.tabNotice = {
+	Title = "string",
+	Content = "string",
+	Kind = "string",
+	Dismissible = "boolean",
+}
+
+-- Window:Watermark(options) and Window:KeybindList(options).
+Schema.watermark = {
+	Fields = "{ string | () -> string }",
+	Style = "string",
+	Position = "UDim2",
+}
+
+Schema.keybindList = {
+	Title = "string",
+	Style = "string",
+	Position = "UDim2",
+}
+
+-- Window:QuickBar(options).
+Schema.quickBar = {
+	Items = "{ { [string]: any } }",
+	Position = "UDim2",
+}
+
+-- Window:SettingsTab(options), and the blocks it is made of.
+Schema.settingsTab = {
+	Title = "string",
+	Icon = "Image",
+	Group = "string",
+	ScaleControl = "string",
+	Personalise = "boolean | { [string]: any }",
+	ThemeBuilder = "boolean",
+	Configs = "boolean",
+}
+
+Schema.configSection = {
+	Title = "string",
+	Icon = "Image",
+	Side = "string",
+	ShareCodes = "boolean",
+}
+
+-- Window:PersonaliseSection(tab, options). Each control takes false.
+Schema.personalise = {
+	Title = "string",
+	Side = "string",
+	Font = "boolean",
+	TextSize = "boolean",
+	Corners = "boolean",
+	Density = "boolean",
+	Transparency = "boolean",
+	NoticePosition = "boolean",
+	AccentGradient = "boolean",
+	SafeStatus = "boolean",
+}
+
+-- Window:Changelog(options), the What's new card.
+Schema.changelog = {
+	Version = "string",
+	Title = "string",
+	Icon = "Image",
+	Entries = "{ string | { Kind: string?, Title: string?, Text: string? } }",
+	Button = "string",
+	Force = "boolean",
+}
+
+-- Window:About(tab, options).
+Schema.about = {
+	Title = "string",
+	Description = "string",
+	Side = "string",
+	Credits = "{ { [string]: any } }",
+	Links = "{ { Title: string, Url: string, Icon: Image? } }",
+	Discord = "string",
+}
+
 -- Keys an element kind accepts: shared ones plus its own.
 function Schema.accepts(kind, key)
 	local entry = Schema.elements[kind]

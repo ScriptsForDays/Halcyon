@@ -12477,6 +12477,98 @@ PaidLockHint = "string",
 Profile = "false | { [string]: any }",
 UpdateLog = "boolean | { [string]: any }",
 }
+Schema.keySystem = {
+Title = "string",
+Note = "string",
+Icon = "Image",
+Keys = "{ string }",
+Validate = "(string) -> (any, any?)",
+Remote = "{ [string]: any }",
+Link = "string",
+Tiers = "{ { [string]: any } }",
+DefaultTier = "string",
+SaveKey = "boolean",
+ShowExpiry = "boolean",
+MaxAttempts = "number",
+Cooldown = "number",
+Reprompt = "boolean",
+ButtonEffect = "string",
+Discord = "string | { [string]: any }",
+OnSuccess = "(any) -> ()",
+OnFail = "(string) -> ()",
+}
+Schema.dialog = {
+Title = "string",
+Content = "string",
+Icon = "Image",
+Buttons = "{ { Title: string, Variant: string?, Delay: number?, Callback: Callback? } }",
+Width = "number",
+Dismissible = "boolean",
+OnClose = "() -> ()",
+}
+Schema.tabNotice = {
+Title = "string",
+Content = "string",
+Kind = "string",
+Dismissible = "boolean",
+}
+Schema.watermark = {
+Fields = "{ string | () -> string }",
+Style = "string",
+Position = "UDim2",
+}
+Schema.keybindList = {
+Title = "string",
+Style = "string",
+Position = "UDim2",
+}
+Schema.quickBar = {
+Items = "{ { [string]: any } }",
+Position = "UDim2",
+}
+Schema.settingsTab = {
+Title = "string",
+Icon = "Image",
+Group = "string",
+ScaleControl = "string",
+Personalise = "boolean | { [string]: any }",
+ThemeBuilder = "boolean",
+Configs = "boolean",
+}
+Schema.configSection = {
+Title = "string",
+Icon = "Image",
+Side = "string",
+ShareCodes = "boolean",
+}
+Schema.personalise = {
+Title = "string",
+Side = "string",
+Font = "boolean",
+TextSize = "boolean",
+Corners = "boolean",
+Density = "boolean",
+Transparency = "boolean",
+NoticePosition = "boolean",
+AccentGradient = "boolean",
+SafeStatus = "boolean",
+}
+Schema.changelog = {
+Version = "string",
+Title = "string",
+Icon = "Image",
+Entries = "{ string | { Kind: string?, Title: string?, Text: string? } }",
+Button = "string",
+Force = "boolean",
+}
+Schema.about = {
+Title = "string",
+Description = "string",
+Side = "string",
+Credits = "{ { [string]: any } }",
+Links = "{ { Title: string, Url: string, Icon: Image? } }",
+Discord = "string",
+}
 function Schema.accepts(kind, key)
 local entry = Schema.elements[kind]
 return Schema.shared[key] ~= nil or (entry ~= nil and entry.options[key] ~= nil)
@@ -17962,6 +18054,15 @@ end
 end
 return Options
 end
+end
+]]></ProtectedString>
+</Properties>
+
+</Item>
+<Item class="ModuleScript" referent="RBX4">
+<Properties>
+<string name="Name">Part04</string>
+<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/PageLink"] = function()
 local Create = import("Core/Create")
 local Row = import("Elements/Row")
@@ -17989,15 +18090,6 @@ return handle
 end
 return PageLink
 end
-end
-]]></ProtectedString>
-</Properties>
-
-</Item>
-<Item class="ModuleScript" referent="RBX4">
-<Properties>
-<string name="Name">Part04</string>
-<ProtectedString name="Source"><![CDATA[return function(modules, import)
 modules["Elements/Paragraph"] = function()
 local Create = import("Core/Create")
 local Env = import("Core/Env")
