@@ -8,6 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Builder = require("../Features/Builder")
 local CommandPalette = require("../Overlays/CommandPalette")
+local Compat = require("../Elements/Compat")
 local Config = require("../Features/Config")
 local ConfigSection = require("../Features/ConfigSection")
 local Create = require("../Core/Create")
@@ -713,5 +714,7 @@ end
 function Window:Require(names)
 	return Env.missing(names)
 end
+
+Compat.tabs(Window)
 
 return Window

@@ -8,6 +8,7 @@ local Create = require("../Core/Create")
 local Motion = require("../Core/Motion")
 local Panels = require("../Overlays/Panels")
 local Registry = require("../Elements/Registry")
+local Compat = require("../Elements/Compat")
 local Section = require("./Section")
 local Styles = require("../Core/Styles")
 local Translate = require("../Core/Translate")
@@ -142,7 +143,7 @@ end
 
 function Tab:Section(options)
 	if type(options) == "table" then
-		Schema.check(`Section "{options.Title or ""}"`, options, Schema.section)
+		Schema.check(`Section "{options.Title or ""}"`, options, Schema.section, nil, Schema.oneOf.section)
 	end
 	local section = Section.new(self, options)
 	table.insert(self.sections, section)
@@ -675,5 +676,8 @@ Tab.__index = function(_, key)
 	end
 	return nil
 end
+
+Compat.controls(Tab, Registry.Kinds)
+Compat.sections(Tab)
 
 return Tab

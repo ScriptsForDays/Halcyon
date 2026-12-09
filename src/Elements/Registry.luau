@@ -2,6 +2,7 @@
 -- each element needs: claim its Flag, make it searchable, apply its tier
 -- lock, and undo all three when it is destroyed.
 
+local Compat = require("./Compat")
 local Choices = require("./Choices")
 local Env = require("../Core/Env")
 local Menu = require("../Overlays/Menu")
@@ -98,14 +99,16 @@ local function create(container, kind, options)
 	options = options or {}
 	if type(options) ~= "table" then
 		error(`{kind} expects a table of options`, 3)
-	elseif not UNTITLED[kind] and type(options.Title) ~= "string" then
+	end
+	local spec = Schema.elements[kind] or Registry.custom[kind]
+	options = Compat.options(kind, options, spec and spec.options)
+	if spec then
+		Schema.check(`{kind} "{options.Title or ""}"`, options, spec.options, Schema.shared, Schema.oneOf.elements[kind])
+	end
+	if not UNTITLED[kind] and type(options.Title) ~= "string" then
 		error(`{kind} needs a Title`, 3)
 	end
 
-	local spec = Schema.elements[kind] or Registry.custom[kind]
-	if spec then
-		Schema.check(`{kind} "{options.Title or ""}"`, options, spec.options, Schema.shared)
-	end
 
 	-- Refuse a duplicate Flag before anything is built, so a rejected element leaves no half-made row.
 	local window = container.window

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Names carried over from other hub libraries work: `CreateTab`, `CreateSection`, `CreateToggle` and `AddToggle` (and the same for every control), with options such as `Name`, `CurrentValue`, `Options`, `Increment` and `Range = { min, max }`, and an id in front of the options, which becomes the `Flag`. With `Debug = true` a line says what Halcyon calls each one.
+- `Debug = true` also names a known option given a word it doesn't take, such as `Density = "Compat"`, and lists the words it does take.
+- A notice's methods work with a colon as well as a dot: `notice:SetProgress(0.5)`.
+- `KeySystem = true` no longer stops the hub with an error; a key system needs a table with `Keys` or `Validate`.
 - An update entry's `Kind` may be written the way other changelogs write it: Added, Changed, Fix and the like, in any capitals. A kind Halcyon doesn't know shows as New. The What's new card used to leave such an entry out.
 - `Styles = { Navigation = "Rail", Minimize = "Pill" }` now works; both were listed as style kinds but ignored.
 - Removing a control with a key chip could take another control's key off the keybind list.

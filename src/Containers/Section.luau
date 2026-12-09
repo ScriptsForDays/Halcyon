@@ -8,6 +8,7 @@
 --   Inset     sunk into the page: the page colour with an outline
 --   Header    a card whose title sits on a band of its own
 
+local Compat = require("../Elements/Compat")
 local Create = require("../Core/Create")
 local Effects = require("../Core/Effects")
 local Env = require("../Core/Env")
@@ -779,5 +780,7 @@ end
 function Section:IsPoppedOut()
 	return self.popped == true
 end
+
+Compat.controls(Section, Registry.Kinds)
 
 return Section

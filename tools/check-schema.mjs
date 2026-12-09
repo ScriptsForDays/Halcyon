@@ -11,8 +11,10 @@ const SRC = join(ROOT, "src");
 
 // `options` in these files is a table one module hands another, never one a
 // hub writes, so its keys stay out of the schema. `true` skips the file; a
-// list skips only those keys.
+// list skips only those keys. Compat reads other libraries' option names on
+// purpose, to turn them into Halcyon's.
 const INTERNAL = {
+	"Elements/Compat.luau": true,
 	"Core/Arc.luau": true,
 	"Core/Env.luau": true,
 	"Overlays/Popup.luau": true,
