@@ -18,6 +18,7 @@ Every option in Halcyon 2.4.1. This page is generated from the library's own opt
 | `Close` | `boolean` | `true` | false leaves the close button out of the top bar. |
 | `CollapsedGroups` | `{ string }` |  | Names of the sidebar groups that start folded. The player's own folding is saved and wins. |
 | `CollapsibleGroups` | `boolean` | `true` | false stops sidebar group headings from folding their tabs. |
+| `Columns` | `number` |  | 1 keeps sections in a single column however wide the window is. Left out, a wide window uses two. |
 | `CommandPalette` | `boolean` | `false` | Adds a search over every tab and row, opened with Ctrl and the PaletteKey. |
 | `Configs` | `{ PerGame: (string \| boolean)? }` |  | PerGame = "Place" or "Universe" keeps configs and autoload apart for each place or each experience. |
 | `ConfirmUnload` | `boolean` | `true` | false lets the Unload button remove the hub without asking first. |
@@ -54,7 +55,7 @@ Every option in Halcyon 2.4.1. This page is generated from the library's own opt
 | `PaletteKey` | `Enum.KeyCode` | `Enum.KeyCode.K` | The key pressed with Ctrl to open the command palette. |
 | `Preset` | `string` |  | A named set of looks that fills in whatever the hub did not set itself. |
 | `Profile` | `false \| { [string]: any }` |  | The player's profile card: false leaves it out, a table sets what it shows. Left out, it shows. |
-| `Radius` | `string` | `"Default"` | How round corners are across the hub. One of `Sharp`, `Soft`, `Default`, `Round`. |
+| `Radius` | `string \| number` | `"Default"` | How round corners are: a name, or a number from 0 (square) to 2 that scales every corner. One of `Sharp`, `Soft`, `Default`, `Round`. |
 | `Resizable` | `boolean` | `true` | The older name for Resize. |
 | `Resize` | `boolean` | `true` | false leaves out the corner grip that resizes the window. Touch screens never have it. |
 | `SafeStatusColors` | `boolean` | `false` | Swaps the success, warning and danger colours for ones colour-blind players can tell apart. |
@@ -75,6 +76,7 @@ Every option in Halcyon 2.4.1. This page is generated from the library's own opt
 | `SliderTooltips` | `boolean` | `true` | false stops sliders showing a value bubble while dragged; one slider's Tooltip can still differ. |
 | `Snap` | `boolean` | `false` | Lines the window up with a screen edge or the centre line when it is dropped close to one. |
 | `Strings` | `{ [string]: string }` |  | Replaces Halcyon's own wording, keyed by the English text. Placeholders such as {name} stay. |
+| `Stroke` | `string \| number` | `"Default"` | How thick outlines are drawn: a name, or a number that multiplies them (0.5 to 4). One of `Default`, `Bold`. |
 | `Styles` | `{ [string]: string }` |  | The look each kind of control draws by default, such as { Toggle = "Slim" }. Wins over the single look options. |
 | `Subtitle` | `string` |  | A quieter line beside the title in the top bar. |
 | `TabIndicator` | `string` | `"Bar"` | How the navigation marks the open tab. One of `Bar`, `Pill`, `Underline`, `Dot`, `Glow`, `Fill`, `Text`. |
@@ -1037,5 +1039,5 @@ A window picks one per kind with `Styles = { Kind = "Name" }`; a control picks i
 ## Themes, presets, switches
 
 - Themes (`Theme`): `Midnight`, `Onyx`, `Rose`, `Aqua`, `Ember`, `Forest`, `Amethyst`, `Crimson`, `Glacier`, `Daylight`, `OLED`, `Contrast`, `Sunset`, `Ocean`, `Aurora`, `Latte`.
-- Presets (`Preset`): `Classic`, `Minimal`, `Glass`, `Neon`, `Compact`.
+- Presets (`Preset`): `Classic`, `Minimal`, `Glass`, `Neon`, `Compact`, `Carbon`, `Soft`, `Brutal`, `Terminal`, `Ink`, `Bubble`, `Mac`, `Overlay`, `Paper`, `Couch`.
 - Switches (`Window:Set` and `Window:Get`): `Animations`, `Blur`, `Close`, `CommandPalette`, `Drag`, `KeybindList`, `Minimizable`, `Minimize`, `NotificationCenter`, `OpenButton`, `Profile`, `Resizable`, `Resize`, `Search`, `SettingsTab`, `Shadow`, `ShowVersion`, `Snap`, `Tooltips`, `Watermark`.

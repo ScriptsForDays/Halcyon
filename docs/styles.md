@@ -26,6 +26,18 @@ The example hub's **Looks** tab shows every look side by side, each with the lin
 | `Glass` | Round corners, glass window and sections, Large toggles, Pill tab marker, Soft buttons, Glow effect |
 | `Neon` | Gradient window, accent-edged sections, Glow toggles, Thick sliders, Glow tab marker |
 | `Compact` | Dense rows, soft corners, outlined sections, Square toggles, Thin sliders |
+| `Carbon` | The classic menu: dense rows, square corners, outlined sections, tick boxes, block sliders, outlined buttons, snappy motion |
+| `Soft` | Round cards, Large toggles, Handle sliders, Soft buttons, a pill on the open tab |
+| `Brutal` | Square corners, outlines twice as thick, Square toggles, Filled buttons, a filled open tab |
+| `Terminal` | Fixed-width type, dense rows, square corners, tick boxes, the open tab named in the accent |
+| `Ink` | Outlines only: outlined sections and buttons, Circle toggles, an underline on the open tab |
+| `Bubble` | Round and roomy: tall rows, Large toggles, Thick sliders, Filled buttons, bouncy motion |
+| `Mac` | Coloured dots for the window buttons, tabs along the top, round cards |
+| `Overlay` | See-through window with no shadow, an icon rail, no boxes round sections; for a menu left open during play |
+| `Paper` | The light Latte theme, tall rows, no boxes, outlined buttons |
+| `Couch` | The largest text and tallest rows, with the focus ring on; for a television and a gamepad |
+
+A preset can set any window option, including `Theme`, `Font` and `Motion`. `Radius` also takes a number from 0 to 2, `Stroke = "Bold"` (or a number) thickens every outline, and `Columns = 1` keeps sections in a single column.
 
 `Halcyon:AddPreset(name, options)` registers your own preset. `Halcyon:GetPresets()` lists the presets.
 

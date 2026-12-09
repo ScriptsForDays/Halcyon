@@ -179,9 +179,9 @@ All optional. Defaults in brackets.
 - `ToggleKey` [Enum.KeyCode.RightShift]; `OpenButton` [false; always on for touch]
 
 **Looks** (see "Looks and presets")
-- `Preset`: "Classic" | "Minimal" | "Glass" | "Neon" | "Compact"
+- `Preset`: "Classic" | "Minimal" | "Glass" | "Neon" | "Compact" | "Carbon" | "Soft" | "Brutal" | "Terminal" | "Ink" | "Bubble" | "Mac" | "Overlay" | "Paper" | "Couch". A preset may also set the theme, font and motion; whatever the hub sets itself wins
 - `Styles = { Kind = "Look" }`; single options: `SectionStyle`, `TabIndicator`, `WindowStyle`, `OpenAnimation`, `PageTransition`, `TopbarControls`, `ButtonEffect`, `ToggleThumb`, `SliderTooltipStyle`
-- `Radius`: "Sharp" | "Soft" | "Default" | "Round"; `Density`: "Compact" | "Default" | "Spacious"; `TextSize`: "Default" | "Large" | "Larger"
+- `Radius`: "Sharp" | "Soft" | "Default" | "Round", or a number 0-2; `Stroke`: "Default" | "Bold", or a number that multiplies outline thickness; `Columns = 1` keeps sections in one column; `Density`: "Compact" | "Default" | "Spacious"; `TextSize`: "Default" | "Large" | "Larger"
 - `Theme` (name or palette table), `Font`, `IconPack`, `AccentGradient` (true or Color3), `SafeStatusColors` [false]
 - `Background = { Kind = "Aurora" | "Glow" | "Gradient" | "Mesh" | "Pattern" | "Image", Colors = { "accent", "info" }, Speed = 1, Intensity = 0.75, Sheen, Vignette, Image }`: a moving background behind the content (also on a Section, where Intensity defaults to 0.3). Aurora: fields of light drifting and breathing (past the window's edges; inside a section's). Glow: a soft light that follows the pointer over the surface, best on one section. `Sheen = true`: a band of light crosses it, 0.8 seconds after the last one. `Vignette`: shaded edges, on by default behind the window. `SeeThrough` [0.35, up to 0.6]: how much of a window background shows through solid section cards. Default colours are the accent, two neighbouring hues and info. Tween-driven, paused while hidden, still under reduced motion, recoloured by themes. `Window:SetBackground(spec)`, `section:SetBackground(spec)`; nil removes it. One moving surface per screen reads as polish; three competing ones read as noise.
 - `Transparency` 0-0.6 [the window look's own: 0.14 for Glass, otherwise 0]; `BackgroundImage`, `BackgroundImageTransparency` [0.75]; `Shadow` [true], `ShadowImage`, `ShadowTransparency` [0.5]
@@ -789,7 +789,7 @@ Section:Counter({ Title = "Clicks", Flag = "Clicks", Step = 2 })
 
 - Pick a look: element `Style`; window `Styles = { Toggle = "Slim" }`; or `Preset`.
 - Precedence: element Style > window Styles/single options > Preset > default. Misspelt names fall back to the default.
-- Presets: Classic (default look), Minimal, Glass, Neon, Compact.
+- Presets: Classic (default look), Minimal (flat, thin), Glass (translucent, round), Neon (accent edges, glow), Compact (dense, soft), Carbon (dense, square, outlined: the classic menu), Soft (round cards, large switches), Brutal (square, heavy outlines, filled), Terminal (fixed-width type, ticks), Ink (outlines only), Bubble (round, roomy, bouncy), Mac (dot window buttons, tabs on top), Overlay (see-through, icon rail, for play), Paper (light, no boxes), Couch (largest text and rows, for gamepad).
 - Kinds and looks:
   - Toggle: Switch, Large, Slim, Square, Labelled, Icon, Glow, Checkbox, Circle, Chip
   - Slider: Line, Thin, Thick, Handle, Ticks, Bare, Block
@@ -962,6 +962,7 @@ Every option, with its type, its default and the words it takes. These tables ar
 | `Close` | `boolean` | `true` | false leaves the close button out of the top bar. |
 | `CollapsedGroups` | `{ string }` |  | Names of the sidebar groups that start folded. The player's own folding is saved and wins. |
 | `CollapsibleGroups` | `boolean` | `true` | false stops sidebar group headings from folding their tabs. |
+| `Columns` | `number` |  | 1 keeps sections in a single column however wide the window is. Left out, a wide window uses two. |
 | `CommandPalette` | `boolean` | `false` | Adds a search over every tab and row, opened with Ctrl and the PaletteKey. |
 | `Configs` | `{ PerGame: (string \| boolean)? }` |  | PerGame = "Place" or "Universe" keeps configs and autoload apart for each place or each experience. |
 | `ConfirmUnload` | `boolean` | `true` | false lets the Unload button remove the hub without asking first. |
@@ -998,7 +999,7 @@ Every option, with its type, its default and the words it takes. These tables ar
 | `PaletteKey` | `Enum.KeyCode` | `Enum.KeyCode.K` | The key pressed with Ctrl to open the command palette. |
 | `Preset` | `string` |  | A named set of looks that fills in whatever the hub did not set itself. |
 | `Profile` | `false \| { [string]: any }` |  | The player's profile card: false leaves it out, a table sets what it shows. Left out, it shows. |
-| `Radius` | `string` | `"Default"` | How round corners are across the hub. One of `Sharp`, `Soft`, `Default`, `Round`. |
+| `Radius` | `string \| number` | `"Default"` | How round corners are: a name, or a number from 0 (square) to 2 that scales every corner. One of `Sharp`, `Soft`, `Default`, `Round`. |
 | `Resizable` | `boolean` | `true` | The older name for Resize. |
 | `Resize` | `boolean` | `true` | false leaves out the corner grip that resizes the window. Touch screens never have it. |
 | `SafeStatusColors` | `boolean` | `false` | Swaps the success, warning and danger colours for ones colour-blind players can tell apart. |
@@ -1019,6 +1020,7 @@ Every option, with its type, its default and the words it takes. These tables ar
 | `SliderTooltips` | `boolean` | `true` | false stops sliders showing a value bubble while dragged; one slider's Tooltip can still differ. |
 | `Snap` | `boolean` | `false` | Lines the window up with a screen edge or the centre line when it is dropped close to one. |
 | `Strings` | `{ [string]: string }` |  | Replaces Halcyon's own wording, keyed by the English text. Placeholders such as {name} stay. |
+| `Stroke` | `string \| number` | `"Default"` | How thick outlines are drawn: a name, or a number that multiplies them (0.5 to 4). One of `Default`, `Bold`. |
 | `Styles` | `{ [string]: string }` |  | The look each kind of control draws by default, such as { Toggle = "Slim" }. Wins over the single look options. |
 | `Subtitle` | `string` |  | A quieter line beside the title in the top bar. |
 | `TabIndicator` | `string` | `"Bar"` | How the navigation marks the open tab. One of `Bar`, `Pill`, `Underline`, `Dot`, `Glow`, `Fill`, `Text`. |
@@ -1981,7 +1983,7 @@ A window picks one per kind with `Styles = { Kind = "Name" }`; a control picks i
 ### Themes, presets, switches
 
 - Themes (`Theme`): `Midnight`, `Onyx`, `Rose`, `Aqua`, `Ember`, `Forest`, `Amethyst`, `Crimson`, `Glacier`, `Daylight`, `OLED`, `Contrast`, `Sunset`, `Ocean`, `Aurora`, `Latte`.
-- Presets (`Preset`): `Classic`, `Minimal`, `Glass`, `Neon`, `Compact`.
+- Presets (`Preset`): `Classic`, `Minimal`, `Glass`, `Neon`, `Compact`, `Carbon`, `Soft`, `Brutal`, `Terminal`, `Ink`, `Bubble`, `Mac`, `Overlay`, `Paper`, `Couch`.
 - Switches (`Window:Set` and `Window:Get`): `Animations`, `Blur`, `Close`, `CommandPalette`, `Drag`, `KeybindList`, `Minimizable`, `Minimize`, `NotificationCenter`, `OpenButton`, `Profile`, `Resizable`, `Resize`, `Search`, `SettingsTab`, `Shadow`, `ShowVersion`, `Snap`, `Tooltips`, `Watermark`.
 
 <!-- reference:end -->

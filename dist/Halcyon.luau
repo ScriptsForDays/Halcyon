@@ -2444,7 +2444,7 @@ corner:SetAttribute("HalcyonRadius", base)
 return corner
 end
 function Create.stroke(role, parent, thickness)
-return Create.new("UIStroke", { Thickness = thickness or 1, Theme = { Color = role }, Parent = parent })
+return Create.new("UIStroke", { Thickness = Tokens.stroke(thickness or 1), Theme = { Color = role }, Parent = parent })
 end
 function Create.padding(parent, left, top, right, bottom)
 top = top or left
@@ -4166,7 +4166,9 @@ TopbarControls = "string",
 ButtonEffect = "string",
 ToggleThumb = "string",
 SliderTooltipStyle = "string",
-Radius = "string",
+Radius = "string | number",
+Stroke = "string | number",
+Columns = "number",
 Density = "string",
 TextSize = "string",
 Theme = "string | { [string]: any }",
@@ -4332,6 +4334,7 @@ Radius = { "Sharp", "Soft", "Default", "Round" },
 Density = { "Compact", "Default", "Spacious" },
 TextSize = { "Default", "Large", "Larger" },
 Motion = { "Snappy", "Smooth", "Bouncy", "Off" },
+Stroke = { "Default", "Bold" },
 },
 section = { Side = SIDES },
 notify = { Kind = { "info", "success", "warning", "danger" } },
@@ -4923,6 +4926,7 @@ Default = { rowHeight = 44, rowPadding = 8, gap = 6, sectionPadding = 10 },
 Spacious = { rowHeight = 52, rowPadding = 12, gap = 8, sectionPadding = 14 },
 }
 local TEXT = { Default = 1, Large = 1.15, Larger = 1.3 }
+local STROKE = { Default = 1, Bold = 2 }
 local Tokens = {
 Radius = { "Sharp", "Soft", "Default", "Round" },
 Density = { "Compact", "Default", "Spacious" },
@@ -4930,6 +4934,7 @@ TextSize = { "Default", "Large", "Larger" },
 radius = RADIUS.Default,
 density = DENSITY.Default,
 textScale = 1,
+strokeScale = 1,
 touch = false,
 names = { radius = "Default", density = "Default", text = "Default" },
 }
@@ -4939,6 +4944,11 @@ return
 end
 if RADIUS[settings.Radius] then
 Tokens.radius, Tokens.names.radius = RADIUS[settings.Radius], settings.Radius
+elseif type(settings.Radius) == "number" then
+Tokens.radius, Tokens.names.radius = { scale = math.clamp(settings.Radius, 0, 2) }, "Custom"
+end
+if STROKE[settings.Stroke] or type(settings.Stroke) == "number" then
+Tokens.strokeScale = STROKE[settings.Stroke] or math.clamp(settings.Stroke, 0.5, 4)
 end
 if DENSITY[settings.Density] then
 Tokens.density, Tokens.names.density = DENSITY[settings.Density], settings.Density
@@ -4948,7 +4958,7 @@ Tokens.textScale, Tokens.names.text = TEXT[settings.TextSize], settings.TextSize
 end
 end
 function Tokens.reset()
-Tokens.radius, Tokens.density, Tokens.textScale = RADIUS.Default, DENSITY.Default, 1
+Tokens.radius, Tokens.density, Tokens.textScale, Tokens.strokeScale = RADIUS.Default, DENSITY.Default, 1, 1
 Tokens.names = { radius = "Default", density = "Default", text = "Default" }
 end
 function Tokens.corner(radius)
@@ -4956,6 +4966,9 @@ if radius < 0 then
 return Tokens.radius.pill or -1
 end
 return math.round(radius * Tokens.radius.scale)
+end
+function Tokens.stroke(thickness)
+return thickness * Tokens.strokeScale
 end
 function Tokens.text(size)
 return math.round(size * Tokens.textScale)
@@ -22348,7 +22361,23 @@ palette("Latte", { "F8F4EE", "F0EAE1", "FFFDF9", "EAE3D8", "E0D7C9", "D6CCBC", "
 end
 modules["Themes/Presets"] = function()
 local Presets = {
-order = { "Classic", "Minimal", "Glass", "Neon", "Compact" },
+order = {
+"Classic",
+"Minimal",
+"Glass",
+"Neon",
+"Compact",
+"Carbon",
+"Soft",
+"Brutal",
+"Terminal",
+"Ink",
+"Bubble",
+"Mac",
+"Overlay",
+"Paper",
+"Couch",
+},
 list = {
 Classic = {},
 Minimal = {
@@ -22375,6 +22404,86 @@ Density = "Compact",
 Radius = "Soft",
 SectionStyle = "Outlined",
 Styles = { Toggle = "Square", Slider = "Thin" },
+},
+Carbon = {
+Density = "Compact",
+Radius = "Sharp",
+SectionStyle = "Outlined",
+ButtonEffect = "Press",
+Motion = "Snappy",
+Styles = { Toggle = "Checkbox", Slider = "Block", Button = "Outline", TabIndicator = "Bar", Input = "Underline" },
+},
+Soft = {
+Radius = "Round",
+SectionStyle = "Card",
+ButtonEffect = "Lift",
+Motion = "Smooth",
+Styles = { Toggle = "Large", Slider = "Handle", Button = "Soft", TabIndicator = "Pill" },
+},
+Brutal = {
+Radius = "Sharp",
+Stroke = "Bold",
+SectionStyle = "Outlined",
+ButtonEffect = "Press",
+Motion = "Snappy",
+Styles = { Toggle = "Square", Slider = "Thick", Button = "Filled", TabIndicator = "Fill" },
+},
+Terminal = {
+Font = Enum.Font.RobotoMono,
+Radius = "Sharp",
+Density = "Compact",
+SectionStyle = "Outlined",
+ButtonEffect = "None",
+Motion = "Snappy",
+Styles = { Toggle = "Checkbox", Slider = "Thin", Button = "Outline", TabIndicator = "Text", Input = "Underline" },
+},
+Ink = {
+Radius = "Soft",
+SectionStyle = "Outlined",
+ButtonEffect = "None",
+Styles = { Toggle = "Circle", Slider = "Thin", Button = "Outline", TabIndicator = "Underline", Input = "Underline" },
+},
+Bubble = {
+Radius = "Round",
+Density = "Spacious",
+SectionStyle = "Card",
+ButtonEffect = "Press",
+Motion = "Bouncy",
+Styles = { Toggle = "Large", Slider = "Thick", Button = "Filled", TabIndicator = "Pill" },
+},
+Mac = {
+TopbarControls = "Mac",
+TabStyle = "Top",
+Radius = "Round",
+SectionStyle = "Card",
+ButtonEffect = "None",
+Motion = "Smooth",
+Styles = { Toggle = "Switch", Slider = "Handle", Button = "Soft", TabIndicator = "Fill" },
+},
+Overlay = {
+WindowStyle = "Glass",
+Transparency = 0.3,
+TabStyle = "Rail",
+Density = "Compact",
+SectionStyle = "Flat",
+Shadow = false,
+ButtonEffect = "None",
+Styles = { Toggle = "Slim", Slider = "Thin", Button = "Ghost", TabIndicator = "Dot" },
+},
+Paper = {
+Theme = "Latte",
+Radius = "Soft",
+Density = "Spacious",
+SectionStyle = "Flat",
+ButtonEffect = "None",
+Styles = { Toggle = "Switch", Slider = "Line", Button = "Outline", TabIndicator = "Underline" },
+},
+Couch = {
+Density = "Spacious",
+TextSize = "Larger",
+SectionStyle = "Card",
+FocusRing = true,
+Styles = { Toggle = "Large", Slider = "Thick", Button = "Filled", TabIndicator = "Fill" },
 },
 },
 }
@@ -24992,7 +25101,7 @@ self:fitTopbarSearch()
 if self.grip then
 self.grip.Position = UDim2.new(1, -2, 1, -2 - (if style == "Dock" then STRIPS.Dock else 0))
 end
-self.wide = width - (self:lane(style) or 0) >= COLUMNS
+self.wide = self.options.Columns ~= 1 and width - (self:lane(style) or 0) >= COLUMNS
 for _, tab in self.tabs do
 tab:reflow(self.wide)
 end

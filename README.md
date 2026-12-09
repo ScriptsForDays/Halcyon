@@ -165,7 +165,7 @@ Defaults look the same as Halcyon 1.0. Opt into a look per element, per window, 
 ```lua
 local Window = Halcyon:CreateWindow({
 	Title = "My Hub",
-	Preset = "Glass", -- Classic, Minimal, Glass, Neon, Compact
+	Preset = "Glass", -- one of fifteen; docs/styles.md lists them
 	Styles = { Toggle = "Slim", Slider = "Thick" }, -- wins over the preset
 	TabIndicator = "Pill",
 	OpenAnimation = "Rise",

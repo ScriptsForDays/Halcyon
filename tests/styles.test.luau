@@ -103,3 +103,40 @@ local styled = Halcyon:CreateWindow({ Title = "Styled", Folder = "StyledNavigati
 Stub.equal(styled.tabStyle, "Rail", "Styles.Navigation picks the navigation layout")
 Stub.equal(styled.minimizeStyle, "Pill", "Styles.Minimize picks where a minimised window goes")
 styled:Unload()
+
+-- Every built-in preset builds a whole window from looks, themes and words
+-- that exist: with Debug on, none of them draws a warning.
+local before = #Stub.warnings
+for _, name in Halcyon:GetPresets() do
+	local preset = Halcyon:CreateWindow({ Title = name, Folder = "Preset" .. name, Preset = name, SavePreferences = false, Debug = true })
+	local controls = preset:Tab({ Title = "Controls", Icon = "sliders-horizontal" }):Section({ Title = "Movement" })
+	controls:Toggle({ Title = "Fly" })
+	controls:Slider({ Title = "Speed", Min = 0, Max = 10 })
+	controls:Button({ Title = "Rejoin" })
+	controls:Input({ Title = "Player" })
+	Stub.flush()
+	preset:Unload()
+end
+Stub.equal(table.concat(Stub.warnings, " | ", before + 1), "", "every preset uses only looks, themes and words that exist")
+Halcyon:SetDebug(false)
+Stub.check(#Halcyon:GetPresets() >= 15, "there are at least fifteen presets")
+
+-- A preset can carry a theme, a font and a motion style; the hub's own win.
+local carbon = Halcyon:CreateWindow({ Title = "Carbon", Folder = "PresetCarbonOwn", Preset = "Carbon", SavePreferences = false, Motion = "Bouncy" })
+Stub.equal(Halcyon.Internal.Motion.style, "Bouncy", "the hub's Motion wins over the preset's")
+Stub.equal(Tokens.names.density, "Compact", "Carbon is compact")
+Stub.equal(Tokens.names.radius, "Sharp", "and sharp-cornered")
+carbon:Unload()
+
+-- Radius takes a number, Stroke thickens outlines, Columns = 1 stacks sections.
+local tuned = Halcyon:CreateWindow({ Title = "Tuned", Folder = "TunedTokens", SavePreferences = false, Radius = 0.5, Stroke = "Bold", Columns = 1 })
+local tunedSection = tuned:Tab({ Title = "Movement" }):Section({ Title = "Box" })
+Stub.equal(tunedSection.root:FindFirstChildOfClass("UICorner").CornerRadius.Offset, 5, "a number for Radius scales every corner")
+Stub.equal(tunedSection.root:FindFirstChildOfClass("UIStroke").Thickness, 2, "Stroke = Bold doubles outlines")
+Stub.viewport(1600, 900)
+Stub.check(not tuned.wide, "Columns = 1 keeps sections in one column however wide the window")
+tuned:Unload()
+Stub.viewport(1280, 720)
+local plainStroke = Halcyon:CreateWindow({ Title = "Plain", Folder = "PlainTokens", SavePreferences = false })
+Stub.equal(plainStroke:Tab({ Title = "Movement" }):Section({ Title = "Box" }).root:FindFirstChildOfClass("UIStroke").Thickness, 1, "a window made after it is back to thin outlines")
+plainStroke:Unload()
