@@ -306,7 +306,7 @@ node tools/bundle.mjs
 node tools/test.mjs
 ```
 
-`src/` holds the modules; `tools/bundle.mjs` joins them into `dist/Halcyon.luau`. The tests run headless under the standalone [`luau`](https://github.com/luau-lang/luau/releases) binary against engine stubs, and cover values, callbacks, saved data, key checks and unload. They cannot see pixels: the screenshots here come from Roblox Studio, and behaviour inside each executor is yours to confirm.
+`src/` holds the modules; `tools/bundle.mjs` joins them into `dist/Halcyon.luau`. [AGENTS.md](AGENTS.md) maps the source and lists what to touch when adding a control, a look or an option. The tests run headless under the standalone [`luau`](https://github.com/luau-lang/luau/releases) binary against engine stubs, and cover values, callbacks, saved data, key checks and unload. They cannot see pixels: the screenshots here come from Roblox Studio, and behaviour inside each executor is yours to confirm.
 
 ## License
 

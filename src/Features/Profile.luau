@@ -7,7 +7,7 @@ local Players = game:GetService("Players")
 local Create = require("../Core/Create")
 local DiscordButton = require("./DiscordButton")
 local Env = require("../Core/Env")
-local Popup = require("./Popup")
+local Popup = require("../Overlays/Popup")
 local Strings = require("../Core/Strings")
 
 local DEFAULTS = {

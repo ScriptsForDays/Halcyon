@@ -8,34 +8,34 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Assets = require("./Core/Assets")
-local Config = require("./Core/Config")
-local ConfigSection = require("./Components/ConfigSection")
+local Config = require("./Features/Config")
+local ConfigSection = require("./Features/ConfigSection")
 local Create = require("./Core/Create")
-local Dialog = require("./Components/Dialog")
+local Dialog = require("./Overlays/Dialog")
 local Drag = require("./Core/Drag")
 local Env = require("./Core/Env")
 local Hairline = require("./Core/Hairline")
-local Hud = require("./Components/Hud")
+local Hud = require("./Features/Hud")
 local Icons = require("./Core/Icons")
-local KeySystem = require("./Components/KeySystem")
+local KeySystem = require("./Features/KeySystem")
 local Motion = require("./Core/Motion")
-local Notifications = require("./Components/Notifications")
-local QuickBar = require("./Components/QuickBar")
-local Sheet = require("./Components/Sheet")
+local Notifications = require("./Overlays/Notifications")
+local QuickBar = require("./Features/QuickBar")
+local Sheet = require("./Containers/Sheet")
 local Palettes = require("./Themes/Palettes")
 local Presets = require("./Themes/Presets")
 local Schema = require("./Core/Schema")
 local Scope = require("./Core/Scope")
-local SettingsTab = require("./Components/SettingsTab")
+local SettingsTab = require("./Features/SettingsTab")
 local Signal = require("./Core/Signal")
 local Strings = require("./Core/Strings")
 local Styles = require("./Core/Styles")
-local Switches = require("./Components/Switches")
+local Switches = require("./Window/Switches")
 local Theme = require("./Core/Theme")
 local Tokens = require("./Core/Tokens")
 local Translate = require("./Core/Translate")
-local Window = require("./Components/Window")
-local Build = require("./Components/Build")
+local Window = require("./Window/Window")
+local Build = require("./Features/Build")
 local Registry = require("./Elements/Registry")
 
 for _, palette in Palettes do
@@ -74,7 +74,7 @@ local Halcyon = {
 		KeySystem = KeySystem,
 		Motion = Motion,
 		Notifications = Notifications,
-		Personalise = require("./Components/Personalise"),
+		Personalise = require("./Features/Personalise"),
 		Schema = Schema,
 		Scope = Scope,
 		Signal = Signal,
@@ -355,7 +355,7 @@ function Halcyon:RegisterElement(kind, definition)
 	return true
 end
 
--- A whole hub from one table; see Components/Build.luau. Returns the
+-- A whole hub from one table; see Features/Build.luau. Returns the
 -- window (nil if a key prompt was closed) and its elements by Id or Flag.
 function Halcyon:Build(spec)
 	return Build.run(self, spec)

@@ -3,7 +3,7 @@
 -- the callbacks that failed so a bug report has something to go on.
 
 local Env = require("../Core/Env")
-local Sheet = require("./Sheet")
+local Sheet = require("../Containers/Sheet")
 local Strings = require("../Core/Strings")
 
 local Services = {}

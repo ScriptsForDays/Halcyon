@@ -3,7 +3,7 @@
 -- settings); releases come from UpdateLog.Updates and Window:AddUpdate.
 
 local Create = require("../Core/Create")
-local Panels = require("./Panels")
+local Panels = require("../Overlays/Panels")
 local Row = require("../Elements/Row")
 local Strings = require("../Core/Strings")
 local Styles = require("../Core/Styles")

@@ -2,7 +2,7 @@ local Create = require("../Core/Create")
 local Drag = require("../Core/Drag")
 local Env = require("../Core/Env")
 local Icons = require("../Core/Icons")
-local Popup = require("../Components/Popup")
+local Popup = require("../Overlays/Popup")
 local Row = require("./Row")
 local Signal = require("../Core/Signal")
 

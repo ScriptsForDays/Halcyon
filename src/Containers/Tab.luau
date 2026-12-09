@@ -6,7 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Create = require("../Core/Create")
 local Motion = require("../Core/Motion")
-local Panels = require("./Panels")
+local Panels = require("../Overlays/Panels")
 local Registry = require("../Elements/Registry")
 local Section = require("./Section")
 local Styles = require("../Core/Styles")

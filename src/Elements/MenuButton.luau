@@ -1,5 +1,5 @@
 local Create = require("../Core/Create")
-local Menu = require("../Components/Menu")
+local Menu = require("../Overlays/Menu")
 local Motion = require("../Core/Motion")
 local Row = require("./Row")
 local Strings = require("../Core/Strings")

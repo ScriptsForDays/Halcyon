@@ -1,8 +1,8 @@
-// Checks the two guards in tools/bundle.mjs against small cases, so a change
-// to either cannot quietly stop it catching what it is there for.
+// Checks the guards in tools/bundle.mjs against small cases, so a change to
+// one cannot quietly stop it catching what it is there for.
 
 import { fileURLToPath } from "node:url";
-import { multilineString, requireCycle } from "./bundle.mjs";
+import { misplaced, multilineString, requireCycle } from "./bundle.mjs";
 
 // Luau source, and the line its first string spanning lines starts on.
 const STRINGS = [
@@ -30,6 +30,10 @@ export function checkTools() {
 	}
 	if (requireCycle(new Map([["A", ["B", "C"]], ["B", ["C"]], ["C", []]])) !== null) {
 		problems.push("requireCycle reported a cycle where two modules share a dependency");
+	}
+	const upward = misplaced(new Map([["Core/Create", ["Core/Theme", "Elements/Row"]], ["Elements/Row", ["Core/Create", "Overlays/Popup"]], ["Halcyon", ["Window/Window"]]]));
+	if (upward.length !== 1 || !upward[0].startsWith("Core/Create requires Elements/Row")) {
+		problems.push(`misplaced should report only Core/Create requiring Elements/Row, and gave ${JSON.stringify(upward)}`);
 	}
 	return problems;
 }

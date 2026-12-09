@@ -8,7 +8,7 @@
 -- is validated there.
 
 local Create = require("../Core/Create")
-local Dialog = require("./Dialog")
+local Dialog = require("../Overlays/Dialog")
 local DiscordButton = require("./DiscordButton")
 local Env = require("../Core/Env")
 local Hairline = require("../Core/Hairline")

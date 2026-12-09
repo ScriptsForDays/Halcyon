@@ -4,9 +4,9 @@
 
 local Lighting = game:GetService("Lighting")
 
-local CommandPalette = require("./CommandPalette")
+local CommandPalette = require("../Overlays/CommandPalette")
 local Motion = require("../Core/Motion")
-local NoticeCenter = require("./NoticeCenter")
+local NoticeCenter = require("../Overlays/NoticeCenter")
 
 local Switches = {}
 

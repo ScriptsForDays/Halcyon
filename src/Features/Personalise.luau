@@ -5,7 +5,7 @@
 
 local Create = require("../Core/Create")
 local Env = require("../Core/Env")
-local Notifications = require("./Notifications")
+local Notifications = require("../Overlays/Notifications")
 local Strings = require("../Core/Strings")
 local Theme = require("../Core/Theme")
 local Tokens = require("../Core/Tokens")
