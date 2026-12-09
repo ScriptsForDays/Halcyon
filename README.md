@@ -1,6 +1,6 @@
 # Halcyon
 
-A UI library for Roblox script hubs. One file, loaded with `loadstring`, that gives you a window with tabs, sections and 43 controls, a named look for every one of them, presets, a key system with tiers, saved configs, sixteen themes the player can extend, six icon packs, and a layout that reflows from a desktop monitor down to a phone. Every built-in part turns on or off with `true` or `false`.
+A UI library for Roblox script hubs. One file, loaded with `loadstring`, that gives you a window with tabs, sections and 45 controls, a named look for every one of them, presets, a key system with tiers, saved configs, sixteen themes the player can extend, six icon packs, and a layout that reflows from a desktop monitor down to a phone. Every built-in part turns on or off with `true` or `false`.
 
 ![The Halcyon example hub on its Dashboard tab](assets/hero.jpg)
 
@@ -182,6 +182,8 @@ The example's **Looks** tab lists every look with the line that turns it on, and
 | ![Glass preset with Mac controls](assets/looks-glass.jpg) | ![Island, Accent, Achievement and Snackbar notices](assets/looks-notices.jpg) |
 | ![Command palette](assets/looks-palette.jpg) | ![Personalise section](assets/looks-personalise.jpg) |
 | ![What's new card](assets/looks-changelog.jpg) | ![Loading screen](assets/looks-loading.jpg) |
+| ![The Carbon preset: dense, square, outlined](assets/preset-carbon.jpg) | ![The Paper preset: light, with rows on their own tiles](assets/preset-paper.jpg) |
+| ![The update log, with how many changes each release holds](assets/looks-updates.jpg) | |
 | ![Empty state](assets/looks-empty.jpg) | ![Lock screen](assets/looks-lock.jpg) |
 
 ## Key system

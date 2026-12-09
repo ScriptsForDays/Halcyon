@@ -122,8 +122,8 @@ local Presets = {
 			Motion = "Smooth",
 			Styles = { Toggle = "Switch", Slider = "Handle", Button = "Soft", TabIndicator = "Fill" },
 		},
-		-- For a menu left open during play: see-through, an icon rail, no
-		-- boxes round the sections.
+		-- For a menu left open during play: see-through, an icon rail, rows
+		-- on their own tiles.
 		Overlay = {
 			WindowStyle = "Glass",
 			Transparency = 0.3,
@@ -134,7 +134,7 @@ local Presets = {
 			ButtonEffect = "None",
 			Styles = { Toggle = "Slim", Slider = "Thin", Button = "Ghost", TabIndicator = "Dot" },
 		},
-		-- Light and quiet, with room between rows and no boxes.
+		-- Light and quiet: room between rows, each on its own tile.
 		Paper = {
 			Theme = "Latte",
 			Radius = "Soft",

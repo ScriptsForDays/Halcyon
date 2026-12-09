@@ -1,31 +1,39 @@
 # Changelog
 
-## Unreleased
+## 2.5.0
+
+### New
 
 - New control: `Pad`, for two numbers picked together by moving a dot in a box, such as an aim offset or a spot on a map. Its value is a Vector2.
-- The update log counts its changes. Each kind's heading carries how many it holds, and a line under the release's title reads "4 new  1 fixed  1 removed" and stays when the release is folded. The What's new card shows the count beside each kind too. `Counts = false` leaves them out.
+- `Motion = "Snappy" | "Smooth" | "Bouncy" | "Off"` on the window sets how everything moves. `Animations = false` now works when the window is made; it means `Motion = "Off"`.
 - Ten more presets: Carbon, Soft, Brutal, Terminal, Ink, Bubble, Mac, Overlay, Paper and Couch. A preset can now carry a theme, a font and a motion style as well as looks.
+- The update log counts its changes. Each kind's heading carries how many it holds, and a line under the release's title reads "4 new  1 fixed  1 removed" and stays when the release is folded. The What's new card shows the count beside each kind too. `Counts = false` leaves them out.
 - `Radius` takes a number from 0 to 2, `Stroke = "Bold"` (or a number) thickens every outline, and `Columns = 1` keeps sections in one column on a wide window.
+- Names carried over from other hub libraries work: `CreateTab`, `CreateSection`, `CreateToggle` and `AddToggle` (and the same for every control), with options such as `Name`, `CurrentValue`, `Options`, `Increment` and `Range = { min, max }`, and an id in front of the options, which becomes the `Flag`. With `Debug = true` a line says what Halcyon calls each one.
+- Update entries take a `Title`, the feature's name, shown above its `Text` in the Updates tab and the What's new card.
+- `docs/reference.md` and the end of `LLM.txt` list every option with its type, default and the words it takes. They are generated from the code, as is `dist/halcyon.api.json` for tools.
+- Four small complete hubs in `examples/`, each run by the tests, and `docs/prompts.md` with what to paste before asking an AI for a hub.
+
+### Improved
+
+- A switch's thumb rides a spring. It widens while the row is held, stretches as it crosses, and two presses in a row turn it round without a jump.
 - A slider's fill and knob glide to a value set from code or by a press away from the knob, and stay exactly under the pointer while dragged. The knob swells under the pointer and while held.
 - The open tab's marker draws out as its tab opens and draws back as it closes.
 - A collapsible section draws shut, and its rows settle into place as it unfolds.
 - Hiding the window plays its open look backwards, more quickly. `OpenAnimation = "None"` still hides at once.
 - Dialogs fade their dim and popups draw back as they close.
-- `docs/reference.md` and the end of `LLM.txt` list every option with its type, default and the words it takes. They are generated from the code, as is `dist/halcyon.api.json` for tools.
-- Four small complete hubs in `examples/`, each run by the tests, and `docs/prompts.md` with what to paste before asking an AI for a hub.
+- The reduced motion setting in Roblox's own menu turns Halcyon's motion off. A player who picks Reduce motion in the settings tab overrides both it and the hub.
+- Updates and the What's new card group changes under one label per kind, with a rule beside it. The release date and the changes line up with the release icon.
 - `Debug = true` checks the options of the key system, dialogs, tab notices, the settings tab, the config block, About, the What's new card, the watermark, the keybind list and the quick bar.
-- Names carried over from other hub libraries work: `CreateTab`, `CreateSection`, `CreateToggle` and `AddToggle` (and the same for every control), with options such as `Name`, `CurrentValue`, `Options`, `Increment` and `Range = { min, max }`, and an id in front of the options, which becomes the `Flag`. With `Debug = true` a line says what Halcyon calls each one.
 - `Debug = true` also names a known option given a word it doesn't take, such as `Density = "Compat"`, and lists the words it does take.
 - A notice's methods work with a colon as well as a dot: `notice:SetProgress(0.5)`.
+
+### Fixed
+
 - `KeySystem = true` no longer stops the hub with an error; a key system needs a table with `Keys` or `Validate`.
 - An update entry's `Kind` may be written the way other changelogs write it: Added, Changed, Fix and the like, in any capitals. A kind Halcyon doesn't know shows as New. The What's new card used to leave such an entry out.
 - `Styles = { Navigation = "Rail", Minimize = "Pill" }` now works; both were listed as style kinds but ignored.
 - Removing a control with a key chip could take another control's key off the keybind list.
-- A switch's thumb rides a spring. It widens while the row is held, stretches as it crosses, and two presses in a row turn it round without a jump.
-- `Motion = "Snappy" | "Smooth" | "Bouncy" | "Off"` on the window sets how everything moves. `Animations = false` now works when the window is made; it means `Motion = "Off"`.
-- The reduced motion setting in Roblox's own menu turns Halcyon's motion off. A player who picks Reduce motion in the settings tab overrides both it and the hub.
-- Update entries take a `Title`, the feature's name, shown above its `Text` in the Updates tab and the What's new card.
-- Updates and the What's new card group changes under one label per kind, with a rule beside it. The release date and the changes line up with the release icon.
 - Outlines follow the Radius setting. Under Sharp, a notice's countdown outline is square-cornered like its card instead of staying round, and it stays concentric with the card when Radius changes.
 
 ## 2.4.1
