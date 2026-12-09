@@ -241,6 +241,7 @@ end
 return PopOut
 end
 modules["Containers/Section"] = function()
+local Compat = import("Elements/Compat")
 local Create = import("Core/Create")
 local Effects = import("Core/Effects")
 local Env = import("Core/Env")
@@ -905,6 +906,7 @@ end
 function Section:IsPoppedOut()
 return self.popped == true
 end
+Compat.controls(Section, Registry.Kinds)
 return Section
 end
 modules["Containers/Sheet"] = function()
@@ -1053,6 +1055,7 @@ local Create = import("Core/Create")
 local Motion = import("Core/Motion")
 local Panels = import("Overlays/Panels")
 local Registry = import("Elements/Registry")
+local Compat = import("Elements/Compat")
 local Section = import("Containers/Section")
 local Styles = import("Core/Styles")
 local Translate = import("Core/Translate")
@@ -1160,7 +1163,7 @@ return self.order
 end
 function Tab:Section(options)
 if type(options) == "table" then
-Schema.check(`Section "{options.Title or ""}"`, options, Schema.section)
+Schema.check(`Section "{options.Title or ""}"`, options, Schema.section, nil, Schema.oneOf.section)
 end
 local section = Section.new(self, options)
 table.insert(self.sections, section)
@@ -1632,6 +1635,8 @@ end
 end
 return nil
 end
+Compat.controls(Tab, Registry.Kinds)
+Compat.sections(Tab)
 return Tab
 end
 modules["Core/Arc"] = function()
@@ -4246,6 +4251,43 @@ Credits = "{ { [string]: any } }",
 Links = "{ { Title: string, Url: string, Icon: Image? } }",
 Discord = "string",
 }
+local SIDES = { "Left", "Right" }
+Schema.oneOf = {
+window = {
+Radius = { "Sharp", "Soft", "Default", "Round" },
+Density = { "Compact", "Default", "Spacious" },
+TextSize = { "Default", "Large", "Larger" },
+Motion = { "Snappy", "Smooth", "Bouncy", "Off" },
+},
+section = { Side = SIDES },
+notify = { Kind = { "info", "success", "warning", "danger" } },
+settingsTab = { ScaleControl = { "Stepper", "Slider" } },
+configSection = { Side = SIDES },
+personalise = { Side = SIDES },
+about = { Side = SIDES },
+elements = {
+Keybind = { Mode = { "Press", "Toggle", "Hold" } },
+},
+}
+Schema.tables = {
+"shared",
+"window",
+"tab",
+"section",
+"home",
+"notify",
+"keySystem",
+"dialog",
+"tabNotice",
+"watermark",
+"keybindList",
+"quickBar",
+"settingsTab",
+"configSection",
+"personalise",
+"changelog",
+"about",
+}
 function Schema.settings(value)
 if value == true then
 return {}
@@ -4299,11 +4341,20 @@ end
 warned[message] = true
 warn("[Halcyon debug] " .. message)
 end
-function Schema.check(what, options, known, shared)
+function Schema.check(what, options, known, shared, words)
 if not Schema.enabled or type(options) ~= "table" then
 return
 end
-for key in options do
+for key, value in options do
+local allowed = words and words[key]
+if allowed and type(value) == "string" and not table.find(allowed, value) then
+local pool = {}
+for _, word in allowed do
+pool[word] = true
+end
+local guess = Schema.closest(value, pool)
+Schema.warn(`{what}: {key} = "{value}" is not one of {table.concat(allowed, ", ")}{if guess then `; did you mean "{guess}"?` else "."}`)
+end
 if type(key) == "string" and known[key] == nil and (shared == nil or shared[key] == nil) then
 local pool = table.clone(known)
 for name in shared or {} do
@@ -7069,6 +7120,186 @@ end
 return handle
 end
 return ColorPicker
+end
+modules["Elements/Compat"] = function()
+local Keybind = import("Elements/Keybind")
+local Schema = import("Core/Schema")
+local Compat = {}
+local KINDS = {
+Textbox = "Input",
+TextBox = "Input",
+Bind = "Keybind",
+KeyPicker = "Keybind",
+Colorpicker = "ColorPicker",
+Colourpicker = "ColorPicker",
+ColourPicker = "ColorPicker",
+}
+local OPTIONS = {
+Name = "Title",
+Text = "Title",
+CurrentValue = "Default",
+CurrentOption = "Default",
+CurrentKeybind = "Default",
+Options = "Values",
+MultipleOptions = "Multi",
+Increment = "Step",
+ValueName = "Suffix",
+PlaceholderText = "Placeholder",
+Func = "Callback",
+}
+local function note(what, theirs, ours)
+Schema.warn(`{what}: "{theirs}" is "{ours}" in Halcyon.`)
+end
+function Compat.options(kind, options, own)
+if type(options) ~= "table" then
+return options
+end
+local what = `{kind} "{tostring(options.Title or options.Name or options.Text or "")}"`
+local result = options
+local function put(theirs, ours, value)
+if result == options then
+result = table.clone(options)
+end
+result[theirs] = nil
+if result[ours] == nil then
+result[ours] = value
+end
+note(what, theirs, ours)
+end
+local function accepts(key)
+return Schema.shared[key] ~= nil or (own ~= nil and own[key] ~= nil)
+end
+for theirs, ours in OPTIONS do
+if options[theirs] ~= nil and not accepts(theirs) then
+put(theirs, ours, options[theirs])
+end
+end
+if kind == "Slider" then
+local range = options.Range
+if type(range) == "table" and type(range[1]) == "number" and type(range[2]) == "number" then
+put("Range", "Min", range[1])
+result.Max = if options.Max == nil then range[2] else options.Max
+end
+if type(options.Rounding) == "number" then
+put("Rounding", "Step", 10 ^ -math.max(options.Rounding, 0))
+end
+elseif kind == "Keybind" then
+if options.HoldToInteract ~= nil or options.Hold ~= nil then
+local hold = options.HoldToInteract == true or options.Hold == true
+put(if options.HoldToInteract ~= nil then "HoldToInteract" else "Hold", "Mode", if hold then "Hold" else nil)
+end
+local text = result.Default
+local named = if type(text) == "string" and not string.find(text, "+", 1, true) then Keybind.keyFromName(text) else nil
+if named then
+result = if result == options then table.clone(options) else result
+result.Default = named
+end
+elseif kind == "ColorPicker" and typeof(options.Color) == "Color3" then
+put("Color", "Default", options.Color)
+elseif kind == "Dropdown" then
+local values, default = result.Values, result.Default
+if type(values) == "table" then
+if type(default) == "table" and result.Multi ~= true then
+result = if result == options then table.clone(options) else result
+result.Default = default[1]
+elseif type(default) == "number" and values[default] ~= nil and table.find(values, default) == nil then
+result = if result == options then table.clone(options) else result
+result.Default = values[default]
+end
+end
+end
+return result
+end
+local function gather(kind, first, second)
+if type(first) == "string" and type(second) == "table" then
+local options = table.clone(second)
+if options.Flag == nil then
+options.Flag = first
+end
+return options
+elseif type(first) == "string" and type(second) == "function" then
+return { Title = first, Callback = second }
+elseif kind == "Paragraph" and type(first) == "string" and type(second) == "string" then
+return { Title = first, Content = second }
+end
+return first
+end
+function Compat.controls(class, kinds)
+local names = {}
+for _, kind in kinds do
+names[kind] = kind
+end
+for theirs, kind in KINDS do
+names[theirs] = kind
+end
+for theirs, kind in names do
+for _, verb in { "Create", "Add" } do
+local name = verb .. theirs
+if class[name] == nil then
+class[name] = function(self, first, second)
+Schema.warn(`{name} is :{kind}(options) in Halcyon.`)
+local target = self
+local open = self.carriedSection
+if open and not open.scope.cleaned then
+target = open
+end
+return target[kind](target, gather(kind, first, second))
+end
+end
+end
+end
+end
+local function named(first, second, extra)
+local options = if type(first) == "table" then table.clone(first) else { Title = first, Icon = second }
+if options.Title == nil then
+options.Title = options.Name or options.Text
+end
+options.Name, options.Text = nil, nil
+for key, value in extra or {} do
+options[key] = value
+end
+return options
+end
+function Compat.sections(Tab)
+local function make(name, extra)
+Tab[name] = function(self, first)
+Schema.warn(`{name} is :Section(options) in Halcyon.`)
+local section = self:Section(named(first, nil, extra))
+self.carriedSection = section
+return section
+end
+end
+make("CreateSection")
+make("AddSection")
+make("AddGroupbox")
+make("AddLeftGroupbox", { Side = "Left" })
+make("AddRightGroupbox", { Side = "Right" })
+end
+function Compat.tabs(Window)
+for _, name in { "CreateTab", "AddTab", "MakeTab" } do
+Window[name] = function(self, first, second)
+Schema.warn(`{name} is :Tab(options) in Halcyon.`)
+return self:Tab(named(first, second))
+end
+end
+end
+function Compat.window(options)
+if options.Name == nil and options.KeySystem ~= true then
+return options
+end
+local result = table.clone(options)
+if result.Name ~= nil then
+note("CreateWindow", "Name", "Title")
+result.Title = if result.Title == nil then result.Name else result.Title
+result.Name = nil
+end
+if result.KeySystem == true then
+Schema.warn("CreateWindow: KeySystem = true has no keys to ask for.")
+result.KeySystem = nil
+end
+return result
+end
+return Compat
 end
 modules["Elements/Countdown"] = function()
 local Create = import("Core/Create")
@@ -10198,6 +10429,7 @@ end
 return Rating
 end
 modules["Elements/Registry"] = function()
+local Compat = import("Elements/Compat")
 local Choices = import("Elements/Choices")
 local Env = import("Core/Env")
 local Menu = import("Overlays/Menu")
@@ -10284,12 +10516,14 @@ end
 options = options or {}
 if type(options) ~= "table" then
 error(`{kind} expects a table of options`, 3)
-elseif not UNTITLED[kind] and type(options.Title) ~= "string" then
-error(`{kind} needs a Title`, 3)
 end
 local spec = Schema.elements[kind] or Registry.custom[kind]
+options = Compat.options(kind, options, spec and spec.options)
 if spec then
-Schema.check(`{kind} "{options.Title or ""}"`, options, spec.options, Schema.shared)
+Schema.check(`{kind} "{options.Title or ""}"`, options, spec.options, Schema.shared, Schema.oneOf.elements[kind])
+end
+if not UNTITLED[kind] and type(options.Title) ~= "string" then
+error(`{kind} needs a Title`, 3)
 end
 local window = container.window
 local problem = window:checkFlag(options.Flag)
@@ -16527,6 +16761,7 @@ end
 modules["Halcyon"] = function()
 local UserInputService = game:GetService("UserInputService")
 local Assets = import("Core/Assets")
+local Compat = import("Elements/Compat")
 local Config = import("Features/Config")
 local Create = import("Core/Create")
 local Dialog = import("Overlays/Dialog")
@@ -16615,7 +16850,8 @@ end
 if options.Debug ~= nil then
 Schema.enabled = options.Debug == true
 end
-Schema.check(`CreateWindow "{options.Title or ""}"`, options, Schema.window)
+options = Compat.window(options)
+Schema.check(`CreateWindow "{options.Title or ""}"`, options, Schema.window, nil, Schema.oneOf.window)
 options = Presets.apply(options)
 Motion.setStyle(if options.Animations == false then "Off" else options.Motion)
 if not library.scope.followsSystemMotion then
@@ -16683,6 +16919,7 @@ function Halcyon:Authenticate(options)
 Create.waitForFont(2)
 return KeySystem.prompt(library, options, { folder = folderFor(options), title = options.Title or "Halcyon" })
 end
+Halcyon.MakeWindow = Halcyon.CreateWindow
 function Halcyon:Notify(options)
 return Notifications.push(library, options)
 end
@@ -20910,7 +21147,7 @@ function Notifications.push(library, options)
 if type(options) == "string" then
 options = { Title = options }
 end
-Schema.check(`Notify "{options.Title or ""}"`, options, Schema.notify)
+Schema.check(`Notify "{options.Title or ""}"`, options, Schema.notify, nil, Schema.oneOf.notify)
 Translate.collect(options)
 local defaults = Notifications.Defaults
 local state = toastStack(library)
@@ -21052,7 +21289,10 @@ table.remove(state.queue, queued)
 state.count()
 return
 end
-table.remove(state.active, table.find(state.active, toast))
+local shown = table.find(state.active, toast)
+if shown then
+table.remove(state.active, shown)
+end
 local scope, card = toast.scope, toast.card
 if card and not Motion.reduced and toast.style ~= "Island" then
 local side = toast.leaving or state.side
@@ -21082,6 +21322,16 @@ else
 table.insert(state.queue, toast)
 end
 state.count()
+for name, method in toast do
+if type(method) == "function" and string.match(name, "^%u") then
+toast[name] = function(first, ...)
+if first == toast then
+return method(...)
+end
+return method(first, ...)
+end
+end
+end
 return toast
 end
 function Notifications.clear(library)
@@ -24172,6 +24422,7 @@ modules["Window/Window"] = function()
 local UserInputService = game:GetService("UserInputService")
 local Builder = import("Features/Builder")
 local CommandPalette = import("Overlays/CommandPalette")
+local Compat = import("Elements/Compat")
 local Config = import("Features/Config")
 local ConfigSection = import("Features/ConfigSection")
 local Create = import("Core/Create")
@@ -24723,6 +24974,7 @@ end
 function Window:Require(names)
 return Env.missing(names)
 end
+Compat.tabs(Window)
 return Window
 end
 return import("Halcyon")

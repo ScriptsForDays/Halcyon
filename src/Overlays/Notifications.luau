@@ -907,7 +907,7 @@ function Notifications.push(library, options)
 	if type(options) == "string" then
 		options = { Title = options }
 	end
-	Schema.check(`Notify "{options.Title or ""}"`, options, Schema.notify)
+	Schema.check(`Notify "{options.Title or ""}"`, options, Schema.notify, nil, Schema.oneOf.notify)
 	Translate.collect(options)
 	local defaults = Notifications.Defaults
 	local state = toastStack(library)
@@ -1069,7 +1069,10 @@ function Notifications.push(library, options)
 			state.count()
 			return
 		end
-		table.remove(state.active, table.find(state.active, toast))
+		local shown = table.find(state.active, toast)
+		if shown then
+			table.remove(state.active, shown)
+		end
 		local scope, card = toast.scope, toast.card
 		-- The card slides out towards its edge (or the way it was swiped),
 		-- quicker than it came in, then makes room for the next one.
@@ -1102,6 +1105,18 @@ function Notifications.push(library, options)
 		table.insert(state.queue, toast)
 	end
 	state.count()
+	-- A notice's methods are written with a dot. Called with a colon they
+	-- get the notice itself first, which is dropped, so both spellings work.
+	for name, method in toast do
+		if type(method) == "function" and string.match(name, "^%u") then
+			toast[name] = function(first, ...)
+				if first == toast then
+					return method(...)
+				end
+				return method(first, ...)
+			end
+		end
+	end
 	return toast
 end
 

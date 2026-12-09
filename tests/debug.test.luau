@@ -44,3 +44,32 @@ Stub.equal(warningsWith('Theme "Midnite" does not exist'), 1, "an unknown theme 
 window:Unload()
 Halcyon:SetDebug(false)
 Halcyon:SetTheme("Midnight")
+
+-- A known option given a word it doesn't take is named too, with the words
+-- it does take.
+local words = Halcyon:CreateWindow({ Title = "Words", Folder = "DebugWords", SavePreferences = false, Debug = true, Density = "Compat", Motion = "Fast" })
+Stub.flush()
+Stub.equal(warningsWith('Density = "Compat" is not one of Compact, Default, Spacious; did you mean "Compact"?'), 1, "a misspelt Density is named with a guess")
+Stub.equal(warningsWith('Motion = "Fast" is not one of Snappy, Smooth, Bouncy, Off'), 1, "a Motion style that doesn't exist is named")
+local wordTab = words:Tab({ Title = "Farm" })
+wordTab:Section({ Title = "Coins", Side = "right" })
+Stub.equal(warningsWith('Side = "right" is not one of Left, Right; did you mean "Right"?'), 1, "a section's Side is checked")
+wordTab:Keybind({ Title = "Dash", Mode = "Tap" })
+Stub.equal(warningsWith('Mode = "Tap" is not one of Press, Toggle, Hold'), 1, "a control's own words are checked")
+words:Notify({ Title = "Saved", Kind = "ok" })
+Stub.equal(warningsWith('Kind = "ok" is not one of info, success, warning, danger'), 1, "a notice's Kind is checked")
+words:Unload()
+
+-- The lists Debug checks against are the ones the library uses.
+local Internal = Halcyon.Internal
+local function same(list, other)
+	return table.concat(list, ",") == table.concat(other, ",")
+end
+Stub.check(same(Internal.Schema.oneOf.window.Radius, Internal.Tokens.Radius), "the Radius words match the tokens")
+Stub.check(same(Internal.Schema.oneOf.window.Density, Internal.Tokens.Density), "the Density words match the tokens")
+Stub.check(same(Internal.Schema.oneOf.window.TextSize, Internal.Tokens.TextSize), "the TextSize words match the tokens")
+for _, style in Internal.Schema.oneOf.window.Motion do
+	Internal.Motion.setStyle(style)
+	Stub.equal(Internal.Motion.style, style, `Motion has the style {style}`)
+end
+Internal.Motion.setStyle(nil)

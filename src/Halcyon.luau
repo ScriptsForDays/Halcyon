@@ -8,6 +8,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local Assets = require("./Core/Assets")
+local Compat = require("./Elements/Compat")
 local Config = require("./Features/Config")
 local Create = require("./Core/Create")
 local Dialog = require("./Overlays/Dialog")
@@ -112,7 +113,8 @@ function Halcyon:CreateWindow(options)
 	if options.Debug ~= nil then
 		Schema.enabled = options.Debug == true
 	end
-	Schema.check(`CreateWindow "{options.Title or ""}"`, options, Schema.window)
+	options = Compat.window(options)
+	Schema.check(`CreateWindow "{options.Title or ""}"`, options, Schema.window, nil, Schema.oneOf.window)
 	-- A preset fills in whatever the hub did not set itself.
 	options = Presets.apply(options)
 	-- Motion is one setting for the whole library, so the newest window's
@@ -204,6 +206,9 @@ function Halcyon:Authenticate(options)
 	Create.waitForFont(2)
 	return KeySystem.prompt(library, options, { folder = folderFor(options), title = options.Title or "Halcyon" })
 end
+
+-- Another library's name for CreateWindow; see Elements/Compat.luau.
+Halcyon.MakeWindow = Halcyon.CreateWindow
 
 function Halcyon:Notify(options)
 	return Notifications.push(library, options)

@@ -606,6 +606,50 @@ Schema.about = {
 	Discord = "string",
 }
 
+-- Options that take one of a few words. Debug warns about any other word,
+-- and the generated docs list them. An option that picks a look is not
+-- here: Styles knows the looks of each kind and warns about those itself.
+local SIDES = { "Left", "Right" }
+Schema.oneOf = {
+	window = {
+		Radius = { "Sharp", "Soft", "Default", "Round" },
+		Density = { "Compact", "Default", "Spacious" },
+		TextSize = { "Default", "Large", "Larger" },
+		Motion = { "Snappy", "Smooth", "Bouncy", "Off" },
+	},
+	section = { Side = SIDES },
+	notify = { Kind = { "info", "success", "warning", "danger" } },
+	settingsTab = { ScaleControl = { "Stepper", "Slider" } },
+	configSection = { Side = SIDES },
+	personalise = { Side = SIDES },
+	about = { Side = SIDES },
+	elements = {
+		Keybind = { Mode = { "Press", "Toggle", "Hold" } },
+	},
+}
+
+-- The option tables above by name, for tools that walk all of them.
+-- Schema.elements is the other one, keyed by kind.
+Schema.tables = {
+	"shared",
+	"window",
+	"tab",
+	"section",
+	"home",
+	"notify",
+	"keySystem",
+	"dialog",
+	"tabNotice",
+	"watermark",
+	"keybindList",
+	"quickBar",
+	"settingsTab",
+	"configSection",
+	"personalise",
+	"changelog",
+	"about",
+}
+
 -- Many window options take `true` for the defaults or a table of settings.
 -- Gives the table (empty for true), or nil when the option is off.
 function Schema.settings(value)
@@ -674,12 +718,22 @@ function Schema.warn(message)
 end
 
 -- Warns about keys in `options` that `known` (a set or a function) doesn't
--- accept. `what` names the thing for the message: 'Toggle "Fly"'.
-function Schema.check(what, options, known, shared)
+-- accept, and about a word that isn't one of those `words` lists for its
+-- key. `what` names the thing for the message: 'Toggle "Fly"'.
+function Schema.check(what, options, known, shared, words)
 	if not Schema.enabled or type(options) ~= "table" then
 		return
 	end
-	for key in options do
+	for key, value in options do
+		local allowed = words and words[key]
+		if allowed and type(value) == "string" and not table.find(allowed, value) then
+			local pool = {}
+			for _, word in allowed do
+				pool[word] = true
+			end
+			local guess = Schema.closest(value, pool)
+			Schema.warn(`{what}: {key} = "{value}" is not one of {table.concat(allowed, ", ")}{if guess then `; did you mean "{guess}"?` else "."}`)
+		end
 		if type(key) == "string" and known[key] == nil and (shared == nil or shared[key] == nil) then
 			local pool = table.clone(known)
 			for name in shared or {} do
