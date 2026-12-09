@@ -1,8 +1,8 @@
 -- Halcyon example: every element, the key prompt, tiers, configs and themes.
 --
 -- Executor:  loadstring(game:HttpGet("https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/example/Example.luau"))()
--- Studio:    put dist/Halcyon.luau in a ModuleScript named "Halcyon" under
---            ReplicatedStorage and this file in a LocalScript.
+-- Studio:    insert dist/Halcyon.rbxmx into ReplicatedStorage and put this
+--            file in a LocalScript.
 --
 -- The Dashboard, Player and Camera tabs read and change real things on your
 -- own client, and unloading puts them back. The Components tab only shows
@@ -36,6 +36,26 @@ local Halcyon = loadLibrary()
 -- Releases for the Updates tab, newest first. The dashboard's banner opens
 -- the newest one as a What's new card.
 local UPDATES: { { [string]: any } } = {
+	{
+		Version = "2.5.0",
+		Date = "9 Dec 2026",
+		Title = "Motion, presets and counts",
+		Summary = "Controls ride springs, ten more presets, a Pad control, and the update log counts its changes.",
+		Entries = {
+			{ Kind = "New", Title = "Motion", Text = "Motion = \"Smooth\", \"Snappy\", \"Bouncy\" or \"Off\" sets how everything moves." },
+			{ Kind = "New", Title = "Ten presets", Text = "Carbon, Soft, Brutal, Terminal, Ink, Bubble, Mac, Overlay, Paper and Couch." },
+			{ Kind = "New", Title = "Pad", Text = "Two numbers picked together by moving a dot in a box." },
+			{ Kind = "New", Title = "Update counts", Text = "Each release says how many changes of each kind it holds." },
+			{ Kind = "New", Title = "Stroke, Radius, Columns", Text = "Thicker outlines, a number for corner roundness, and a single column of sections." },
+			{ Kind = "Improved", Title = "Switches", Text = "A thumb rides a spring, widens while held and turns round part-way." },
+			{ Kind = "Improved", Title = "Sliders", Text = "The knob glides to a value set from code and stays under the pointer while dragged." },
+			{ Kind = "Improved", Title = "Closing", Text = "The window, dialogs, popups and folding sections leave instead of vanishing." },
+			{ Kind = "Improved", Title = "Debug", Text = "Names a wrong word for a known option, and checks the key system, dialogs and settings tab." },
+			{ Kind = "Fixed", Title = "Animations = false", Text = "Is read when the window is made." },
+			{ Kind = "Fixed", Title = "What's new", Text = "No longer leaves out an entry whose kind it does not know." },
+			{ Kind = "Fixed", Title = "Keybind list", Text = "Removing a key chip no longer takes another control's key off the list." },
+		},
+	},
 	{
 		Version = "2.4.1",
 		Date = "27 Nov 2026",
@@ -129,7 +149,6 @@ local UPDATES: { { [string]: any } } = {
 	},
 }
 
--- 4:05, or 1:04:05 past an hour.
 -- What each notice look says when the Looks tab shows it.
 local NOTICE_SAMPLES = {
 	Default = { Title = "Auto farm on", Content = "Collecting in the Forest.", Kind = "success" },
@@ -158,7 +177,7 @@ local function buildDashboard(hub)
 
 	local News = Dashboard:Section({ Title = "News", Icon = "flag" })
 	News:Banner({
-		Title = "Halcyon 2.4",
+		Title = "Halcyon " .. UPDATES[1].Version,
 		Text = UPDATES[1].Summary,
 		Button = {
 			Title = "What's new",
@@ -487,6 +506,15 @@ local function buildComponents(hub)
 		end,
 	})
 	Inputs:Stepper({ Title = "Stepper", Min = 1, Max = 10, Default = 3, Callback = show("Stepper") })
+	Inputs:Pad({
+		Title = "Pad",
+		Description = "Two numbers at once",
+		Min = -10,
+		Max = 10,
+		Step = 0.5,
+		Suffix = " px",
+		Callback = show("Pad"),
+	})
 	Inputs:Input({ Title = "Text input", Placeholder = "Type here", Callback = show("Input") })
 	Inputs:Input({ Title = "Number input", Numeric = true, Min = 0, Max = 999, Default = 50, Callback = show("Number") })
 	Inputs:Keybind({ Title = "Keybind", Description = "Backspace clears it", Default = Enum.KeyCode.E, Mode = "Toggle", Callback = show("Keybind") })
@@ -507,7 +535,7 @@ local function buildComponents(hub)
 	if not hub.pause() then
 		return
 	end
-	local Lists = Components:Section({ Title = "Lists", Icon = "list", Badge = "New" })
+	local Lists = Components:Section({ Title = "Lists", Icon = "list" })
 	Lists:List({ Title = "Route", Values = { "Forest", "Mines", "Docks", "Volcano" }, Default = "Mines", Callback = show("Route") })
 	Lists:List({
 		Title = "Ores",
@@ -527,7 +555,7 @@ local function buildComponents(hub)
 	end
 	Lists:Tags({ Title = "Whitelist", Placeholder = "Add a name", Suggestions = names, Max = 10, Callback = show("Whitelist") })
 
-	local Panels = Components:Section({ Title = "Menus and panels", Icon = "layers", Side = "Right", Badge = "New" })
+	local Panels = Components:Section({ Title = "Menus and panels", Icon = "layers", Side = "Right" })
 	Panels:MenuButton({
 		Title = "Config",
 		Items = {
@@ -620,8 +648,8 @@ local function buildComponents(hub)
 	Feedback:Button({ Title = "Filled button", Variant = "Filled", Callback = show("Filled button") })
 	Feedback:Button({ Title = "Outline button", Variant = "Outline", Callback = show("Outline button") })
 
-	-- Controls added in 2.3, with sample data.
-	local Added = Components:Section({ Title = "New in 2.3", Icon = "sparkles", Badge = "New", Description = "Sample data; nothing here changes the game." })
+	-- Options that change how a control behaves, then dials, charts and a grid.
+	local Added = Components:Section({ Title = "Behaviour and data", Icon = "sparkles", Description = "Sample data; nothing here changes the game." })
 	Added:Toggle({ Title = "Legit aim", Exclusive = "aim mode", Callback = show("Legit aim") })
 	Added:Toggle({ Title = "Rage aim", Exclusive = "aim mode", Confirm = "Other players may report this.", Callback = show("Rage aim") })
 	Added:Keybind({ Title = "Panic key", Modifiers = true, Default = "Ctrl+P", Callback = show("Panic key") })
@@ -675,7 +703,7 @@ local function buildComponents(hub)
 	})
 
 	local Content = Components:Section({ Title = "Content", Icon = "file-text", Side = "Right" })
-	Content:Label("Last updated 13 Nov 2026")
+	Content:Label("Halcyon " .. Halcyon.Version)
 	Content:Divider({ Title = "Advanced" })
 	Content:Code({
 		Title = "Loadstring",
@@ -708,6 +736,9 @@ local LIVE_SWITCHES = {
 	{ "NotificationCenter", "Notice bell" },
 	{ "Watermark", "Watermark" },
 	{ "KeybindList", "Keybind list" },
+	{ "CommandPalette", "Command palette" },
+	{ "Snap", "Snap to screen corners" },
+	{ "OpenButton", "Open button" },
 }
 
 local function buildLayouts(hub)
@@ -789,6 +820,16 @@ local function buildLooks(hub, look)
 			Default = chosen.Preset or presets[1],
 			Callback = function(name)
 				chosen.Preset = name
+			end,
+		})
+		local motions = { "Smooth", "Snappy", "Bouncy", "Off" }
+		Trial:Dropdown({
+			Title = "Motion",
+			Description = "Motion",
+			Values = motions,
+			Default = chosen.Motion or motions[1],
+			Callback = function(name)
+				chosen.Motion = name
 			end,
 		})
 		picker("Window", "Window", "WindowStyle")
@@ -1025,6 +1066,7 @@ function start(look)
 	Window = Halcyon:CreateWindow({
 		-- What the Looks tab picked; nil keeps Halcyon's defaults.
 		Preset = look.Preset,
+		Motion = look.Motion,
 		WindowStyle = look.WindowStyle,
 		OpenAnimation = look.OpenAnimation,
 		TabIndicator = look.TabIndicator,
@@ -1039,7 +1081,7 @@ function start(look)
 		TopbarImage = look.TopbarImage ~= false,
 		Title = "Halcyon",
 		Subtitle = "Example hub",
-		Version = "v2.4.1",
+		Version = "v" .. Halcyon.Version,
 		Folder = "HalcyonExample",
 		-- Pick a language in Settings and this hub's own text follows it.
 		Translate = true,
@@ -1051,8 +1093,9 @@ function start(look)
 		TabReorder = true,
 		Notifications = { Countdown = "Edge" },
 		-- package.json on GitHub carries the newest version number.
-		UpdateCheck = { Url = "https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/package.json", Current = "2.4.1" },
-		Theme = "Midnight",
+		UpdateCheck = { Url = "https://raw.githubusercontent.com/ScriptsForDays/Halcyon/main/package.json", Current = Halcyon.Version },
+		-- A preset may bring its own theme; without one the example is Midnight.
+		Theme = if look.Preset then nil else "Midnight",
 		TabStyle = "Sidebar",
 		CommandPalette = true,
 		NotificationCenter = true,
