@@ -8,6 +8,8 @@ local Create = require("../Core/Create")
 local Motion = require("../Core/Motion")
 local Mount = require("../Core/Mount")
 
+-- How far a closing popup or dialog shrinks before it is removed.
+local LEAVING = 0.96
 local MARGIN, GAP = 8, 6
 
 local Popup = {}
@@ -51,8 +53,10 @@ function Popup.toggle(library, anchor, options)
 	Create.stroke("stroke", panel)
 	Create.padding(panel, 6)
 	Create.list(panel, "Vertical", 4)
-	Create.new("UIScale", { Scale = library.scale, Parent = panel })
-	scope:add(holder)
+	local scale = Create.new("UIScale", { Scale = library.scale, Parent = panel })
+	-- The library owns the holder, not this popup's scope: closing releases
+	-- the scope at once, and the panel stays a moment longer to leave.
+	library.scope:add(holder)
 
 	local popup = { anchor = anchor, frame = panel, scope = scope }
 
@@ -83,6 +87,11 @@ function Popup.toggle(library, anchor, options)
 		if options.OnClose then
 			options.OnClose()
 		end
+		-- It draws back a little and goes, and takes no presses meanwhile.
+		panel.Interactable = false
+		Motion.leave(scale, "exit", { Scale = library.scale * LEAVING }, function()
+			library.scope:release(holder)
+		end)
 	end
 
 	scope:connect(panel:GetPropertyChangedSignal("AbsoluteSize"), place)

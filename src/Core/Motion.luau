@@ -309,6 +309,21 @@ function Motion.tween(instance, timing, goals)
 	return tween
 end
 
+-- A tween for something on its way out: `done` runs when it ends, or at
+-- once with motion off, and is where the caller destroys what left. It runs
+-- on a cancelled tween too, so nothing is left half gone.
+function Motion.leave(instance, timing, goals, done)
+	if Motion.reduced then
+		done()
+		return
+	end
+	local tween = TweenService:Create(instance, timings[timing], goals)
+	tween.Completed:Once(function()
+		done()
+	end)
+	tween:Play()
+end
+
 -- Who decides ----------------------------------------------------------------
 
 local playerChoice, systemReduced, hubOff = nil, false, false

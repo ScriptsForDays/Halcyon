@@ -31,6 +31,11 @@ Styles.register("TabIndicator", "Glow", { fill = "raised", fillTransparency = 0,
 Styles.register("TabIndicator", "Fill", { fill = "accent", fillTransparency = 0, text = "onAccent", icon = "onAccent" })
 Styles.register("TabIndicator", "Text", { text = "accent", icon = "accent" })
 
+-- How short the open tab's marker starts, as a share of its full size, and
+-- the spring that draws it out.
+local MARKER_START = 0.4
+local MARKER_SPRING = { response = 0.26, damping = 0.8 }
+
 local NOTICE_ICONS = { info = "info", success = "circle-check", warning = "triangle-alert", danger = "circle-x" }
 
 local Tab = {}
@@ -384,7 +389,10 @@ function Tab:buildButton(style, parent, scope, order)
 	if look.marker then
 		self.bar = marker()
 		self.bar.Parent = button
+		self.barSize = self.bar.Size
 	end
+	-- A new button is painted as it stands; only a later change moves.
+	self.paintedSelected = nil
 
 	-- A count, a word or a dot beside the tab, set with Tab:SetBadge.
 	local mark = self.badge
@@ -459,9 +467,28 @@ function Tab:paint(selected, dimmed)
 	end
 	Theme.bind(self.button, "BackgroundColor3", if selected and look.fill then look.fill else "raised")
 	Motion.tween(self.button, "fast", { BackgroundTransparency = if selected and look.fill then look.fillTransparency or 0 else 1 })
-	if self.bar then
-		self.bar.Visible = selected
+	local bar = self.bar
+	if bar and self.paintedSelected == nil then
+		bar.Visible, bar.Size, bar.BackgroundTransparency = selected, self.barSize, 0
+	elseif bar and self.paintedSelected ~= selected then
+		-- The marker draws out from its middle as its tab opens, and draws
+		-- back in and fades as it closes.
+		local full = self.barSize
+		local short = UDim2.new(full.X.Scale * MARKER_START, full.X.Offset * MARKER_START, full.Y.Scale * MARKER_START, full.Y.Offset * MARKER_START)
+		if selected then
+			bar.Size, bar.BackgroundTransparency, bar.Visible = short, 0, true
+			Motion.spring(bar, "Size", full, MARKER_SPRING)
+		else
+			Motion.tween(bar, "exit", { Size = short })
+			Motion.leave(bar, "exit", { BackgroundTransparency = 1 }, function()
+				-- Reopened before it finished leaving: it stays.
+				if self.bar == bar and self.paintedSelected == false then
+					bar.Visible = false
+				end
+			end)
+		end
 	end
+	self.paintedSelected = selected
 	if self.glow then
 		Motion.tween(self.glow, "fast", { Transparency = if selected then 0.35 else 1 })
 	end

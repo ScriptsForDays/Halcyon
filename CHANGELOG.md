@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A slider's fill and knob glide to a value set from code or by a press away from the knob, and stay exactly under the pointer while dragged. The knob swells under the pointer and while held.
+- The open tab's marker draws out as its tab opens and draws back as it closes.
+- A collapsible section draws shut, and its rows settle into place as it unfolds.
+- Hiding the window plays its open look backwards, more quickly. `OpenAnimation = "None"` still hides at once.
+- Dialogs fade their dim and popups draw back as they close.
 - `docs/reference.md` and the end of `LLM.txt` list every option with its type, default and the words it takes. They are generated from the code, as is `dist/halcyon.api.json` for tools.
 - Four small complete hubs in `examples/`, each run by the tests, and `docs/prompts.md` with what to paste before asking an AI for a hub.
 - `Debug = true` checks the options of the key system, dialogs, tab notices, the settings tab, the config block, About, the What's new card, the watermark, the keybind list and the quick bar.
