@@ -46,8 +46,10 @@ A folder may require from the folders above it in that list, never below. `tools
 | Cleanup | `Core/Scope.luau`: everything a window, tab or control makes goes into one |
 | Executor functions, files, http | `Core/Env.luau` |
 | Built-in wording and its translations | `Core/Strings.luau`, `Locales/` |
-| Window shell, top bar, navigation, search, show and hide, saved preferences | `Window/Window.luau` |
-| Header looks, live switches (`Window:Set`), tab reordering | `Window/Header.luau`, `Switches.luau`, `TabOrder.luau` |
+| How a window is made and laid out, `Window:Tab`, flags | `Window/Window.luau` |
+| The rest of a window's methods, one file per job | `Window/Topbar.luau`, `Navigation.luau`, `Search.luau`, `Surface.luau` (shadow, fill, background), `Visibility.luau` (show, hide, minimise), `Frame.luau` (focus ring, snapping, resize grip), `Tiers.luau`, `Configs.luau`, `Preferences.luau`, `Lifecycle.luau` (unload, per-game modules) |
+| Header looks, live switches (`Window:Set`), tab reordering, layout sizes | `Window/Header.luau`, `Switches.luau`, `TabOrder.luau`, `Layout.luau` |
+| The kinds of change an update lists | `Core/UpdateKinds.luau` |
 | Notifications, dialogs, menus, tooltips, the command palette | `Overlays/` |
 | Loading screen, What's new card, About, empty states, lock screen | `Overlays/Panels.luau` |
 | Key system, configs, Home, profile, update log, favourites, per-game modules | `Features/` |
@@ -59,6 +61,7 @@ A folder may require from the folders above it in that list, never below. `tools
 - **Colours are roles.** `Create.new("Frame", { Theme = { BackgroundColor3 = "surface" } })` binds the property, so a theme change recolours what is on screen. Never write a colour literal for something a theme should own.
 - **Looks are data.** `Styles.register("Toggle", "Slim", { ... })` adds a look; `Styles.pick(kind, options.Style, window)` returns the one in force. The first look registered for a kind is its default, so add new ones after it.
 - **Motion goes through `Motion`.** `Motion.tween` for a change nothing interrupts, `Motion.spring` or `Motion.follow` for one the player can reverse part-way. Never connect to a frame event for an animation yourself: `Motion` listens only while something moves, and the tests fail a listener that never lets go.
+- **A window is one table with methods from several files.** Each file in `Window/` beside `Window.luau` returns a table of methods, and `Window.luau` copies them onto `Window`. A new window method goes in the file for its job.
 - **Everything is owned.** Add connections, instances, threads and springs to the nearest `Scope`. `Window:Unload` is one `clean()`.
 
 ## The build has rules
@@ -67,7 +70,7 @@ A folder may require from the folders above it in that list, never below. `tools
 
 - requires are relative strings: `require("../Core/Theme")`. Anything else is not seen.
 - no string may span lines (no `[[ ]]` over several lines, no `\z`). Join it from one-line strings.
-- two modules may not require each other. When B needs something from A that requires B, A hands it over at run time (see how `Halcyon.luau` adds methods to `Window`).
+- two modules may not require each other. When B needs something from A that requires B, A hands it over at run time (`Section:Page` is defined in `Containers/Tab.luau` for this reason: Tab requires Section).
 - `__VERSION__` is replaced with the version in `package.json`.
 
 `dist/` is committed. Rebuild before every commit that touches `src/`.

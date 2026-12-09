@@ -2209,8 +2209,10 @@ local IMAGE = { ImageLabel = true, ImageButton = true }
 local VISUAL = { Frame = true, ScrollingFrame = true, CanvasGroup = true, ViewportFrame = true }
 local NOT_PROPERTIES = { Theme = true, Weight = true, Icon = true, Parent = true }
 local WEIGHTS = { regular = Enum.FontWeight.Medium, medium = Enum.FontWeight.SemiBold, bold = Enum.FontWeight.Bold }
+local INTER = "rbxassetid://12187365364"
 local Create = {
-family = "rbxassetid://12187365364",
+inter = INTER,
+family = INTER,
 fonts = {},
 }
 function Create.font(weight)
@@ -2366,6 +2368,11 @@ child.Parent = instance
 end
 end
 instance.Parent = properties.Parent
+return instance
+end
+function Create.centred(instance)
+instance.AnchorPoint = Vector2.new(0.5, 0.5)
+instance.Position = UDim2.fromScale(0.5, 0.5)
 return instance
 end
 function Create.fit(label, smallest)
@@ -4239,6 +4246,14 @@ Credits = "{ { [string]: any } }",
 Links = "{ { Title: string, Url: string, Icon: Image? } }",
 Discord = "string",
 }
+function Schema.settings(value)
+if value == true then
+return {}
+elseif type(value) == "table" then
+return value
+end
+return nil
+end
 function Schema.accepts(kind, key)
 local entry = Schema.elements[kind]
 return Schema.shared[key] ~= nil or (entry ~= nil and entry.options[key] ~= nil)
@@ -5407,6 +5422,56 @@ end
 return table.concat(words, " ")
 end
 return Translate
+end
+modules["Core/UpdateKinds"] = function()
+local Schema = import("Core/Schema")
+local UpdateKinds = {
+order = { "New", "Improved", "Fixed", "Removed", "Security" },
+roles = { New = "accent", Improved = "info", Fixed = "success", Removed = "danger", Security = "warning" },
+icons = { New = "plus", Improved = "zap", Fixed = "wrench", Removed = "trash-2", Security = "shield-check" },
+}
+local ALSO = {
+added = "New",
+add = "New",
+feature = "New",
+changed = "Improved",
+change = "Improved",
+updated = "Improved",
+update = "Improved",
+fix = "Fixed",
+bugfix = "Fixed",
+remove = "Removed",
+deleted = "Removed",
+}
+for _, kind in UpdateKinds.order do
+ALSO[string.lower(kind)] = kind
+end
+function UpdateKinds.resolve(kind)
+if kind == nil then
+return "New"
+end
+local known = ALSO[string.lower(tostring(kind))]
+if not known then
+Schema.warn(`update entry: unknown Kind "{tostring(kind)}"; shown as New. Kinds are {table.concat(UpdateKinds.order, ", ")}.`)
+end
+return known or "New"
+end
+function UpdateKinds.entries(entries)
+local list = {}
+for _, entry in entries or {} do
+if type(entry) == "string" then
+table.insert(list, { Kind = "New", Text = entry })
+elseif type(entry) == "table" and entry.Text then
+table.insert(list, {
+Kind = UpdateKinds.resolve(entry.Kind),
+Title = if entry.Title then tostring(entry.Title) else nil,
+Text = tostring(entry.Text),
+})
+end
+end
+return list
+end
+return UpdateKinds
 end
 modules["Elements/Accordion"] = function()
 local Create = import("Core/Create")
@@ -8759,13 +8824,16 @@ held[name] = UserInputService:IsKeyDown(keys[1]) or UserInputService:IsKeyDown(k
 end
 return held
 end
-local function keyFromName(name)
+local Keybind = {}
+function Keybind.keyFromName(name)
+if type(name) ~= "string" or name == "" then
+return nil
+end
 local ok, item = pcall(function()
 return Enum.KeyCode[name]
 end)
 return if ok then item else nil
 end
-local Keybind = {}
 function Keybind.control(row, options, onInput)
 local scope, library, window = row.scope, row.library, row.window
 local key = if typeof(options.Default) == "EnumItem" then options.Default else nil
@@ -8878,10 +8946,10 @@ if type(text) ~= "string" or text == "" then
 return nil
 end
 if not withModifiers then
-return keyFromName(text)
+return Keybind.keyFromName(text)
 end
 local parts = string.split(text, "+")
-local found = keyFromName(table.remove(parts))
+local found = Keybind.keyFromName(table.remove(parts))
 if not found then
 return nil
 end
@@ -8947,7 +9015,10 @@ scope:add(function()
 if listening then
 library.listeningForKey = false
 end
-table.remove(window.keybinds, table.find(window.keybinds, listing))
+local listed = table.find(window.keybinds, listing)
+if listed then
+table.remove(window.keybinds, listed)
+end
 window.KeybindsChanged:Fire()
 end)
 local default = options.Default
@@ -15072,12 +15143,11 @@ local Theme = import("Core/Theme")
 local Tokens = import("Core/Tokens")
 local Personalise = {}
 Personalise.Fonts = { "Inter", "BuilderSans", "Gotham", "Montserrat", "Roboto", "SourceSans", "Ubuntu", "Nunito", "Arimo" }
-local INTER = "rbxassetid://12187365364"
 local POSITIONS = { "TopLeft", "TopCenter", "TopRight", "BottomLeft", "BottomCenter", "BottomRight" }
 Personalise.Positions = POSITIONS
 local function family(name)
 if name == "Inter" then
-return INTER
+return Create.inter
 end
 local ok, font = pcall(Font.fromName, name)
 return if ok and font then font.Family else nil
@@ -16164,21 +16234,12 @@ local Panels = import("Overlays/Panels")
 local Row = import("Elements/Row")
 local Strings = import("Core/Strings")
 local Styles = import("Core/Styles")
-local KINDS = { "New", "Improved", "Fixed", "Removed", "Security" }
-local ROLES = { New = "accent", Improved = "info", Fixed = "success", Removed = "danger", Security = "warning" }
-local ICONS = { New = "plus", Improved = "zap", Fixed = "wrench", Removed = "trash-2", Security = "shield-check" }
+local UpdateKinds = import("Core/UpdateKinds")
+local KINDS, ROLES, ICONS = UpdateKinds.order, UpdateKinds.roles, UpdateKinds.icons
 Styles.register("UpdateLog", "Timeline", { section = "Accent" })
 Styles.register("UpdateLog", "Cards", { section = "Card" })
 Styles.register("UpdateLog", "Compact", { section = "Outlined", compact = true })
 local UpdateLog = {}
-function UpdateLog.settings(value)
-if value == true then
-return {}
-elseif type(value) == "table" then
-return value
-end
-return nil
-end
 local function newer(a, b)
 local left, right = {}, {}
 for number in string.gmatch(tostring(a.Version or ""), "%d+") do
@@ -16196,15 +16257,7 @@ end
 return (a.order or 0) > (b.order or 0)
 end
 local function entriesOf(update)
-local list = {}
-for _, entry in update.Entries or {} do
-if type(entry) == "string" then
-table.insert(list, { Kind = "New", Text = entry })
-elseif type(entry) == "table" and entry.Text then
-table.insert(list, { Kind = if ROLES[entry.Kind] then entry.Kind else "New", Title = if entry.Title then tostring(entry.Title) else nil, Text = tostring(entry.Text) })
-end
-end
-return list
+return UpdateKinds.entries(update.Entries)
 end
 local HEADER_INSET = 14
 local function alignWithHeader(frame, section)
@@ -16475,24 +16528,19 @@ modules["Halcyon"] = function()
 local UserInputService = game:GetService("UserInputService")
 local Assets = import("Core/Assets")
 local Config = import("Features/Config")
-local ConfigSection = import("Features/ConfigSection")
 local Create = import("Core/Create")
 local Dialog = import("Overlays/Dialog")
 local Drag = import("Core/Drag")
 local Env = import("Core/Env")
 local Hairline = import("Core/Hairline")
-local Hud = import("Features/Hud")
 local Icons = import("Core/Icons")
 local KeySystem = import("Features/KeySystem")
 local Motion = import("Core/Motion")
 local Notifications = import("Overlays/Notifications")
-local QuickBar = import("Features/QuickBar")
-local Sheet = import("Containers/Sheet")
 local Palettes = import("Themes/Palettes")
 local Presets = import("Themes/Presets")
 local Schema = import("Core/Schema")
 local Scope = import("Core/Scope")
-local SettingsTab = import("Features/SettingsTab")
 local Signal = import("Core/Signal")
 local Strings = import("Core/Strings")
 local Styles = import("Core/Styles")
@@ -16545,27 +16593,6 @@ library = library,
 },
 }
 library.version = Halcyon.Version
-function Window:SettingsTab(options)
-return Translate.quietly(SettingsTab.build, self, options)
-end
-function Window:ConfigSection(target, options)
-return Translate.quietly(ConfigSection.build, self, target, options)
-end
-function Window:Sheet(options)
-return Sheet.new(self, options)
-end
-function Window:QuickBar(options)
-return QuickBar.new(self, options)
-end
-function Window:Watermark(options)
-return Hud.watermark(self, options)
-end
-function Window:KeybindList(options)
-return Hud.keybindList(self, options)
-end
-function Window:SetAccent(color)
-Theme.setAccent(color)
-end
 local function folderFor(options)
 return Env.safeName(options.Folder or options.Title) or "Default"
 end
@@ -20212,11 +20239,6 @@ end
 log.unread += 1
 log.Added:Fire(entry)
 end
-local function centred(instance)
-instance.AnchorPoint = Vector2.new(0.5, 0.5)
-instance.Position = UDim2.fromScale(0.5, 0.5)
-return instance
-end
 local function toastStack(library)
 if library.toasts then
 return library.toasts
@@ -20377,7 +20399,7 @@ if style == "Achievement" then
 local disc = Create.new("Frame", { Name = "Disc", Size = UDim2.fromOffset(44, 44), Theme = { BackgroundColor3 = kind.role }, Parent = parent })
 Create.corner(-1, disc)
 toast.tile, toast.tileRole = disc, "fill"
-toast.icon = centred(Create.icon(options.Icon or "trophy", 22, "onAccent", disc))
+toast.icon = Create.centred(Create.icon(options.Icon or "trophy", 22, "onAccent", disc))
 return
 end
 if style == "Snackbar" and not options.Icon then
@@ -20397,7 +20419,7 @@ Parent = parent,
 })
 Create.corner(8, tile)
 toast.tile, toast.tileRole = tile, "tint"
-toast.icon = centred(Create.icon(options.Icon or kind.icon, 16, kind.role, tile))
+toast.icon = Create.centred(Create.icon(options.Icon or kind.icon, 16, kind.role, tile))
 end
 local function buildText(library, toast, kind, parent, detail)
 local options, style = toast.options, toast.style
@@ -20561,7 +20583,7 @@ end
 local close = Create.new("TextButton", { Name = "Close", Size = UDim2.fromOffset(24, 24), LayoutOrder = 3, Parent = parent })
 Create.corner(6, close)
 toast.close = close
-local cross = centred(Create.icon("x", 14, "textMuted", close))
+local cross = Create.centred(Create.icon("x", 14, "textMuted", close))
 cross.ImageTransparency = if library.touch then 0 else 1
 scope:connect(close.Activated, function()
 toast.Dismiss("closed")
@@ -21084,15 +21106,8 @@ local Hairline = import("Core/Hairline")
 local Motion = import("Core/Motion")
 local Strings = import("Core/Strings")
 local Translate = import("Core/Translate")
-local TAGS = {
-New = "accent",
-Improved = "info",
-Fixed = "success",
-Removed = "danger",
-Security = "warning",
-}
-local ICONS = { New = "plus", Improved = "zap", Fixed = "wrench", Removed = "trash-2", Security = "shield-check" }
-local KINDS = { "New", "Improved", "Fixed", "Removed", "Security" }
+local UpdateKinds = import("Core/UpdateKinds")
+local TAGS, ICONS, KINDS = UpdateKinds.roles, UpdateKinds.icons, UpdateKinds.order
 local Panels = {}
 local function cover(window, name)
 local veil = Create.new("TextButton", {
@@ -21214,13 +21229,9 @@ Dialog.heading(shell.card, options.Title or Strings.get("What's new in {version}
 local list = Create.new("Frame", { Name = "Entries", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = shell.card })
 Create.list(list, "Vertical", 14)
 local groups = {}
-for _, entry in options.Entries or {} do
-local kind, text, title = "New", entry, nil
-if type(entry) == "table" then
-kind, text, title = entry.Kind or "New", entry.Text, entry.Title
-end
-groups[kind] = groups[kind] or {}
-table.insert(groups[kind], { text = text, title = title })
+for _, entry in UpdateKinds.entries(options.Entries) do
+groups[entry.Kind] = groups[entry.Kind] or {}
+table.insert(groups[entry.Kind], { text = entry.Text, title = entry.Title })
 end
 for index, kind in KINDS do
 local items = groups[kind]
@@ -21997,6 +22008,221 @@ return merged
 end
 return Presets
 end
+modules["Window/Configs"] = function()
+local Env = import("Core/Env")
+local Strings = import("Core/Strings")
+local Configs = {}
+local function announce(window, action, name, ok, message)
+if ok then
+window.ConfigChanged:Fire(action, Env.safeName(name))
+end
+return ok, message
+end
+function Configs:SaveConfig(name)
+self.builder:finish()
+return announce(self, "save", name, self.config:save(name))
+end
+function Configs:LoadConfig(name)
+self.builder:finish()
+self:keepForUndo()
+return announce(self, "load", name, self.config:load(name))
+end
+function Configs:GetValues()
+self.builder:finish()
+local values = {}
+for flag, handle in self.Flags do
+if handle.Get then
+values[flag] = handle:Get()
+end
+end
+return values
+end
+function Configs:SetValues(values, silent)
+self.builder:finish()
+self:keepForUndo()
+local count = 0
+for flag, value in values do
+local handle = self.Flags[flag]
+if handle and handle.Set then
+if silent and handle.SetSilent then
+handle:SetSilent(value)
+else
+handle:Set(value)
+end
+count += 1
+end
+end
+return count
+end
+function Configs:ResetValues()
+self.builder:finish()
+self:keepForUndo()
+for _, handle in self.Flags do
+if handle.Reset then
+handle:Reset()
+end
+end
+end
+function Configs:keepForUndo()
+self.undoValues = self.config:collect()
+end
+function Configs:Undo()
+self.builder:finish()
+local values = self.undoValues
+if not values then
+return false, Strings.get("Nothing to undo.")
+end
+self.undoValues = nil
+local count = self.config:apply(values)
+return true, Strings.get("Restored {count} settings.", { count = count })
+end
+local SHARE_PREFIX = "Halcyon1:"
+function Configs:ExportConfig()
+self.builder:finish()
+local ok, text = Env.encode({ folder = self.folder, flags = self.config:collect() })
+return if ok then SHARE_PREFIX .. text else nil
+end
+function Configs:ImportConfig(code)
+self.builder:finish()
+if type(code) ~= "string" then
+return false, Strings.get("Paste a share code first.")
+end
+code = string.match(code, "^%s*(.-)%s*$")
+if string.sub(code, 1, #SHARE_PREFIX) ~= SHARE_PREFIX then
+return false, Strings.get("That isn't a Halcyon share code.")
+end
+local ok, decoded = Env.decode(string.sub(code, #SHARE_PREFIX + 1))
+if not ok or type(decoded) ~= "table" or type(decoded.flags) ~= "table" then
+return false, Strings.get("The share code is incomplete. Copy it again.")
+end
+self:keepForUndo()
+local count = self.config:apply(decoded.flags)
+self.ConfigChanged:Fire("import", nil)
+return true, Strings.get("Imported {count} settings.", { count = count })
+end
+function Configs:DeleteConfig(name)
+return announce(self, "delete", name, self.config:delete(name))
+end
+function Configs:ConfigExists(name)
+return self.config:exists(name)
+end
+function Configs:ListConfigs()
+return self.config:list()
+end
+function Configs:SetAutoload(name)
+return announce(self, "autoload", name, self.config:setAutoload(name))
+end
+function Configs:GetAutoload()
+return self.config:getAutoload()
+end
+function Configs:LoadAutoload()
+local name = self.config:getAutoload()
+if not name then
+return false, Strings.get("No autoload config is set.")
+end
+if self.builder:busy() then
+self.builder:whenDone(function()
+self.config:load(name)
+end)
+return true, Strings.get("Autoload will load when the tabs are ready")
+end
+return self.config:load(name)
+end
+return Configs
+end
+modules["Window/Frame"] = function()
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
+local Create = import("Core/Create")
+local Resize = import("Core/Resize")
+local Theme = import("Core/Theme")
+local Frame = {}
+local SNAP = 18
+local MIN_SIZE = Vector2.new(420, 300)
+function Frame:buildFocusRing()
+local ring = Create.new("Frame", { Name = "FocusRing", Size = UDim2.new(1, 6, 1, 6), Position = UDim2.fromOffset(-3, -3), BackgroundTransparency = 1 })
+Create.corner(10, ring)
+Create.new("UIStroke", { Thickness = 2, Theme = { Color = "focus" }, Parent = ring })
+self.scope:add(ring)
+local function mark(instance)
+if instance:IsA("GuiButton") or instance:IsA("TextBox") then
+instance.SelectionImageObject = ring
+end
+end
+for _, instance in self.gui:GetDescendants() do
+mark(instance)
+end
+self.scope:connect(self.gui.DescendantAdded, mark)
+self.scope:connect(UserInputService.InputBegan, function(input, processed)
+if processed or input.KeyCode ~= Enum.KeyCode.ButtonSelect then
+return
+end
+self:Toggle()
+if self.Visible and self.selected and self.selected.button then
+GuiService.SelectedObject = self.selected.button
+end
+end)
+end
+function Frame:snap(corner)
+if not self.options.Snap then
+return corner
+end
+local view = self.gui.AbsoluteSize
+local shown = self.root.AbsoluteSize
+local margin = 8
+local x, y = corner.X, corner.Y
+if math.abs(x - margin) < SNAP then
+x = margin
+elseif math.abs(x + shown.X - (view.X - margin)) < SNAP then
+x = view.X - margin - shown.X
+elseif math.abs(x + shown.X / 2 - view.X / 2) < SNAP then
+x = view.X / 2 - shown.X / 2
+end
+if math.abs(y - margin) < SNAP then
+y = margin
+elseif math.abs(y + shown.Y - (view.Y - margin)) < SNAP then
+y = view.Y - margin - shown.Y
+end
+return Vector2.new(math.round(x), math.round(y))
+end
+function Frame:buildGrip()
+local grip = Create.new("TextButton", {
+Name = "Resize",
+Text = "",
+Size = UDim2.fromOffset(18, 18),
+AnchorPoint = Vector2.new(1, 1),
+Position = UDim2.new(1, -2, 1, -2),
+ZIndex = 10,
+Parent = self.root,
+})
+self.grip = grip
+for _, offset in { Vector2.new(12, 12), Vector2.new(7, 12), Vector2.new(12, 7) } do
+Create.new("Frame", {
+Size = UDim2.fromOffset(2, 2),
+Position = UDim2.fromOffset(offset.X, offset.Y),
+Theme = { BackgroundColor3 = "textMuted" },
+Parent = grip,
+})
+end
+Resize.grip(self.scope, grip, function()
+if self.minimized then
+return nil
+end
+local root, scale = self.root, self.scale
+local shown = Vector2.new(root.Size.X.Offset, root.Size.Y.Offset)
+local corner = Vector2.new(root.Position.X.Offset, root.Position.Y.Offset) - shown * scale / 2
+self.placed = Vector2.new(math.round(corner.X), math.round(corner.Y))
+local room = self.gui.AbsoluteSize - self.placed - Vector2.new(8, 8)
+return { size = shown, scale = scale, min = MIN_SIZE, max = room / scale }
+end, function(size)
+self.size = size
+self:layout()
+end, function()
+self:savePreferences()
+end)
+end
+return Frame
+end
 modules["Window/Header"] = function()
 local Assets = import("Core/Assets")
 local UserInputService = game:GetService("UserInputService")
@@ -22203,10 +22429,706 @@ end
 end
 return Header
 end
+modules["Window/Layout"] = function()
+local Styles = import("Core/Styles")
+local LANES = { Sidebar = 196, Rail = 60 }
+local STRIPS = { Top = 46, Dock = 58 }
+local MINIMIZE = { Topbar = true, Pill = true, Chip = true }
+for _, name in { "Sidebar", "Rail", "Top", "Dock" } do
+Styles.register("Navigation", name, { lane = LANES[name], strip = STRIPS[name] })
+end
+for _, name in { "Topbar", "Pill", "Chip" } do
+Styles.register("Minimize", name, {})
+end
+return { LANES = LANES, STRIPS = STRIPS, MINIMIZE = MINIMIZE }
+end
+modules["Window/Lifecycle"] = function()
+local Games = import("Features/Games")
+local Popup = import("Overlays/Popup")
+local Strings = import("Core/Strings")
+local Lifecycle = {}
+function Lifecycle:WhenBuilt(callback)
+self.builder:whenDone(callback)
+end
+function Lifecycle:LoadGame(games)
+return Games.load(self, games)
+end
+function Lifecycle:RequestUnload()
+if self.options.ConfirmUnload == false then
+self:Unload()
+return
+end
+self:Dialog({
+Title = Strings.get("Unload the hub?"),
+Content = Strings.get("Everything it turned on stops. Run the script again to bring it back."),
+Icon = "power",
+Dismissible = true,
+Buttons = {
+{ Title = Strings.get("Keep") },
+{
+Title = Strings.get("Unload"),
+Variant = "Danger",
+Callback = function()
+self:Unload()
+end,
+},
+},
+})
+end
+function Lifecycle:Unload()
+if self.unloaded then
+return
+end
+self.builder:stop()
+self.unloaded = true
+if self.preferencesQueued then
+self:writePreferences()
+end
+self.OnUnload:Fire()
+Popup.close(self.library)
+self.library.scope:release(self.scope)
+local index = table.find(self.library.windows, self)
+if index then
+table.remove(self.library.windows, index)
+end
+if self.onUnloaded then
+self.onUnloaded()
+end
+end
+return Lifecycle
+end
+modules["Window/Navigation"] = function()
+local Create = import("Core/Create")
+local Hairline = import("Core/Hairline")
+local Header = import("Window/Header")
+local Layout = import("Window/Layout")
+local Popup = import("Overlays/Popup")
+local Profile = import("Features/Profile")
+local TabOrder = import("Window/TabOrder")
+local Theme = import("Core/Theme")
+local LANES, STRIPS = Layout.LANES, Layout.STRIPS
+local Navigation = {}
+local PINNED = "Pinned (Halcyon)"
+function Navigation:lane(style)
+if style == "Sidebar" and tonumber(self.options.SidebarWidth) then
+return math.clamp(math.floor(self.options.SidebarWidth), 150, 280)
+end
+return LANES[style]
+end
+function Navigation:fitStrip(list, scope)
+local layout = list:FindFirstChildOfClass("UIListLayout")
+local folded, full = false, 0
+local function reveal()
+local open = self.selected and self.selected.button
+if not open or list.AbsoluteSize.X <= 0 then
+return
+end
+local left = open.AbsolutePosition.X - list.AbsolutePosition.X + list.CanvasPosition.X
+local right = left + open.AbsoluteSize.X
+if right > list.CanvasPosition.X + list.AbsoluteSize.X then
+list.CanvasPosition = Vector2.new(right - list.AbsoluteSize.X + 8, 0)
+elseif left < list.CanvasPosition.X then
+list.CanvasPosition = Vector2.new(math.max(left - 8, 0), 0)
+end
+end
+local function apply()
+for _, tab in self.tabs do
+if tab.button and tab.Icon then
+tab.buttonLabel.Visible = not folded or tab == self.selected
+end
+end
+task.defer(function()
+if not scope.cleaned then
+reveal()
+end
+end)
+end
+local function measure()
+if list.AbsoluteSize.X <= 0 then
+return
+end
+if not folded then
+full = layout.AbsoluteContentSize.X + 16
+end
+local needed = full > list.AbsoluteSize.X
+if needed ~= folded then
+folded = needed
+apply()
+end
+end
+scope:connect(list:GetPropertyChangedSignal("AbsoluteSize"), measure)
+scope:connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"), measure)
+scope:connect(self.TabChanged, apply)
+measure()
+end
+function Navigation:buildNav()
+if self.navScope then
+self.scope:release(self.navScope)
+end
+Popup.close(self.library)
+local scope = self.scope:child()
+self.navScope = scope
+local style = self.activeStyle
+local lane, strip = self:lane(style), STRIPS[style]
+local sidebarHeader = self.header.sidebar == true and style == "Sidebar"
+Header.apply(self, sidebarHeader)
+local top = if sidebarHeader then Header.STRIP else 0
+local host = Create.new("Frame", { Name = "Navigation", Parent = self.body })
+scope:add(host)
+self.navHost = host
+local seam = Hairline.new(if lane then "Y" else "X", "stroke", { ZIndex = 2, Parent = host })
+local list
+if lane then
+host.Size = UDim2.new(0, lane, 1, 0)
+seam.AnchorPoint = Vector2.new(1, 0)
+seam.Position = UDim2.fromScale(1, 0)
+self.pages.Position = UDim2.fromOffset(lane, top)
+self.pages.Size = UDim2.new(1, -lane, 1, -top)
+local column = Create.new("Frame", { Name = "Column", Size = UDim2.new(1, -1, 1, 0), Parent = host })
+Create.list(column, "Vertical", 0)
+if sidebarHeader then
+Header.sidebarTop(self, scope, column)
+end
+list = Create.new("ScrollingFrame", { Name = "Tabs", Size = UDim2.fromScale(1, 0), ScrollBarThickness = 0, Parent = column }, {
+Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
+})
+Create.padding(list, 8)
+Create.list(list, "Vertical", 2)
+if self.profile.Enabled then
+Hairline.new("X", "stroke", { LayoutOrder = 1, Parent = column })
+local footer = Create.new("Frame", {
+Name = "Footer",
+Size = UDim2.new(1, 0, 0, 0),
+AutomaticSize = Enum.AutomaticSize.Y,
+LayoutOrder = 2,
+Parent = column,
+})
+Create.list(footer, "Vertical", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
+if style == "Sidebar" then
+Profile.card(self, scope, footer)
+else
+Profile.chip(self, scope, footer)
+end
+end
+else
+host.Size = UDim2.new(1, 0, 0, strip)
+list = Create.new("ScrollingFrame", {
+Name = "Tabs",
+Size = UDim2.new(1, 0, 1, -1),
+ScrollBarThickness = 0,
+ScrollingDirection = Enum.ScrollingDirection.X,
+AutomaticCanvasSize = Enum.AutomaticSize.X,
+Parent = host,
+})
+if style == "Top" then
+seam.AnchorPoint = Vector2.new(0, 1)
+seam.Position = UDim2.fromScale(0, 1)
+self.pages.Position = UDim2.fromOffset(0, strip)
+Create.padding(list, 8, 0)
+Create.list(list, "Horizontal", 4)
+else
+host.AnchorPoint = Vector2.new(0, 1)
+host.Position = UDim2.fromScale(0, 1)
+list.Position = UDim2.fromOffset(0, 1)
+self.pages.Position = UDim2.fromOffset(0, 0)
+Create.padding(list, 6, 4)
+Create.list(list, "Horizontal", 2, { HorizontalFlex = Enum.UIFlexAlignment.Fill })
+end
+self.pages.Size = UDim2.new(1, 0, 1, -strip)
+end
+local order, group = 0, nil
+for _, tab in self:navOrder() do
+if tab.Hidden then
+tab.button = nil
+continue
+end
+local heading = self:navGroup(tab)
+if style == "Sidebar" and heading and heading ~= group and heading ~= PINNED then
+order += 1
+self:buildGroupHeading(list, scope, heading, order)
+end
+group = heading
+order += 1
+tab:buildButton(style, list, scope, order)
+if style == "Sidebar" and heading and self.collapsedGroups[heading] then
+tab.button.Visible = false
+end
+if self.tabOrder then
+TabOrder.attach(self, tab, scope, self:lane(style) ~= nil)
+end
+end
+if style == "Top" then
+self:fitStrip(list, scope)
+end
+self.chipHolder:ClearAllChildren()
+Create.list(self.chipHolder, "Horizontal", 0)
+if self.profile.Enabled and not lane then
+Profile.chip(self, scope, self.chipHolder)
+end
+self:paintTabs()
+end
+function Navigation:buildGroupHeading(parent, scope, name, order)
+local collapsible = self.options.CollapsibleGroups ~= false
+local heading = Create.new(if collapsible then "TextButton" else "Frame", {
+Name = "Group",
+Size = UDim2.new(1, 0, 0, if collapsible and self.library.touch then 40 else 28),
+LayoutOrder = order,
+Parent = parent,
+})
+local label = Create.new("TextLabel", {
+Name = "Title",
+Position = UDim2.fromOffset(10, 0),
+Size = UDim2.new(1, -34, 1, 0),
+Text = name,
+TextSize = 12,
+Weight = "medium",
+TextTruncate = Enum.TextTruncate.AtEnd,
+Theme = { TextColor3 = "textMuted" },
+Parent = heading,
+})
+if not collapsible then
+return
+end
+local arrow = Create.icon("chevron-down", 14, "textMuted", heading)
+arrow.AnchorPoint = Vector2.new(1, 0.5)
+arrow.Position = UDim2.new(1, -10, 0.5, 0)
+arrow.Rotation = if self.collapsedGroups[name] then -90 else 0
+scope:connect(heading.MouseEnter, function()
+Theme.bind(label, "TextColor3", "text")
+Theme.bind(arrow, "ImageColor3", "text")
+end)
+scope:connect(heading.MouseLeave, function()
+Theme.bind(label, "TextColor3", "textMuted")
+Theme.bind(arrow, "ImageColor3", "textMuted")
+end)
+scope:connect(heading.Activated, function()
+self:SetGroupCollapsed(name, not self.collapsedGroups[name])
+end)
+end
+function Navigation:SetGroupCollapsed(name, collapsed)
+self.collapsedGroups[name] = if collapsed then true else nil
+self:buildNav()
+self:savePreferences()
+end
+function Navigation:navGroup(tab)
+if TabOrder.isPinned(self, tab) then
+return PINNED
+end
+return tab.Group
+end
+function Navigation:navOrder()
+local rank, made = {}, {}
+for index, tab in self.tabs do
+local placed = TabOrder.position(self, tab)
+made[tab] = if placed then placed else 1000 + index
+local key = self:navGroup(tab) or ""
+if rank[key] == nil and not tab.trailing then
+rank[key] = if TabOrder.isPinned(self, tab) then -1 else index
+end
+end
+local ordered = table.clone(self.tabs)
+table.sort(ordered, function(a, b)
+local first, second = rank[self:navGroup(a) or ""] or math.huge, rank[self:navGroup(b) or ""] or math.huge
+if first ~= second then
+return first < second
+end
+if (a.trailing == true) ~= (b.trailing == true) then
+return b.trailing == true
+end
+return made[a] < made[b]
+end)
+return ordered
+end
+function Navigation:paintTabs()
+local open = self.selected
+local root = open and (open.rootTab or open)
+local found = {}
+for _, page in self.subPages do
+found[page.rootTab] = (found[page.rootTab] or 0) + page.matches
+end
+for _, tab in self.tabs do
+tab:paint(tab == root, self.query ~= "" and tab.matches + (found[tab] or 0) == 0)
+end
+end
+function Navigation:tabShownChanged(tab)
+self:buildNav()
+if tab.Hidden and self.selected == tab then
+for _, other in self.tabs do
+if not other.Hidden then
+self:SelectTab(other)
+break
+end
+end
+elseif not tab.Hidden and (not self.selected or self.selected.Hidden) then
+self:SelectTab(tab)
+end
+self:applySearch()
+end
+function Navigation:SetTabStyle(name)
+if not (LANES[name] or STRIPS[name]) then
+return false
+end
+self.tabStyle = name
+self:layout()
+self:savePreferences()
+return true
+end
+return Navigation
+end
+modules["Window/Preferences"] = function()
+local Env = import("Core/Env")
+local Favourites = import("Features/Favourites")
+local Hairline = import("Core/Hairline")
+local Motion = import("Core/Motion")
+local Popup = import("Overlays/Popup")
+local Strings = import("Core/Strings")
+local TabOrder = import("Window/TabOrder")
+local Theme = import("Core/Theme")
+local Preferences = {}
+local PREFERENCES_VERSION = 1
+function Preferences.readSaved(path)
+local content = Env.read(path)
+if not content then
+return {}
+end
+local ok, saved = Env.decode(content)
+if not ok or type(saved) ~= "table" or saved.version ~= PREFERENCES_VERSION then
+return {}
+end
+return saved
+end
+function Preferences:SetScale(scale)
+self.scale = math.clamp(tonumber(scale) or 1, 0.75, 1.25)
+self.library.scale = self.scale
+self.uiScale.Scale = self.scale
+Hairline.setScale(self.scale)
+Popup.close(self.library)
+self:layout()
+self:savePreferences()
+end
+function Preferences:SetToggleKey(key)
+self.toggleKey = if typeof(key) == "EnumItem" then key else nil
+self:savePreferences()
+end
+function Preferences:SetAnonymous(anonymous)
+self.profile.Anonymous = anonymous == true
+self:buildNav()
+if self.home then
+self.home.redraw()
+end
+self:savePreferences()
+end
+function Preferences:SetProfile(settings)
+for key, value in settings do
+self.profile[key] = value
+end
+self:buildNav()
+if self.home then
+self.home.redraw()
+end
+end
+function Preferences:SetSliderTooltips(enabled, style)
+self.sliderTooltips = enabled == true
+if style then
+self.sliderTooltipStyle = style
+self.styles.SliderTooltip = style
+end
+end
+function Preferences:SetToggleOutline(enabled, color)
+self.toggleOutline = enabled == true
+if color ~= nil then
+self.toggleOutlineColor = if typeof(color) == "Color3" then color else nil
+end
+end
+function Preferences:SetReducedMotion(reduced)
+Motion.setPlayerChoice(reduced == true)
+self:savePreferences()
+end
+function Preferences:writePreferences()
+self.preferencesQueued = false
+local collapsed = {}
+for name in self.collapsedGroups do
+table.insert(collapsed, name)
+end
+table.sort(collapsed)
+local seen = {}
+for id in self.seenSpotlights do
+table.insert(seen, id)
+end
+table.sort(seen)
+local themes = {}
+for _, plain in self.customThemes do
+table.insert(themes, plain)
+end
+local encoded, text = Env.encode({
+seen = seen,
+changelog = self.changelogSeen,
+updateSeen = self.updateSeen,
+personal = self.personal,
+themes = themes,
+version = PREFERENCES_VERSION,
+collapsedGroups = collapsed,
+minimizeStyle = self.minimizeStyle,
+size = { x = self.size.X, y = self.size.Y },
+position = if self.placed then { x = self.placed.X, y = self.placed.Y } else nil,
+theme = Theme.current.Name,
+tabStyle = self.tabStyle,
+scale = self.scale,
+motion = if Motion.playerChoice() == nil then nil elseif Motion.playerChoice() then "reduced" else "full",
+anonymous = self.profile.Anonymous,
+toggleKey = if self.toggleKey then self.toggleKey.Name else "",
+language = self.languagePicked,
+favourites = Favourites.saved(self),
+tabOrder = TabOrder.saved(self),
+popOuts = if next(self.popOutState) then self.popOutState else nil,
+})
+local wrote, message = false, Strings.get("The settings could not be encoded.")
+if encoded then
+wrote, message = Env.write(self.preferencesPath, text)
+end
+if not wrote and not self.preferencesWarned then
+self.preferencesWarned = true
+self:Notify({ Title = Strings.get("Settings not saved"), Content = message, Kind = "warning" })
+end
+end
+function Preferences:savePreferences()
+if self.options.SavePreferences == false or not Env.canSave or self.preferencesQueued then
+return
+end
+self.preferencesQueued = true
+task.delay(0.5, function()
+if not self.scope.cleaned and self.preferencesQueued then
+self:writePreferences()
+end
+end)
+end
+return Preferences
+end
+modules["Window/Search"] = function()
+local SearchFocus = import("Overlays/SearchFocus")
+local Strings = import("Core/Strings")
+local Search = {}
+function Search:applySearch(query)
+if query ~= nil then
+self.query = string.lower(string.match(query, "^%s*(.-)%s*$"))
+end
+local first
+for _, tab in self.tabs do
+if tab:filter(self.query) > 0 and not first and not tab.Hidden then
+first = tab
+end
+end
+for _, page in self.subPages do
+if page:filter(self.query) > 0 and not first and not page.rootTab.Hidden then
+first = page
+end
+end
+if self.query ~= "" and first and self.selected and self.selected.matches == 0 then
+self:SelectTab(first)
+end
+self.empty.Visible = self.query ~= "" and first == nil
+self:updateMatchCounter()
+self.empty.Text = Strings.get('Nothing matches "{query}".', { query = self.query })
+if self.selected then
+self.selected.page.Visible = not self.empty.Visible
+end
+self:paintTabs()
+end
+function Search:Search(query)
+self.searchBox.Text = query or ""
+end
+function Search:searchMatches()
+local matches = {}
+local function collect(tab)
+for _, entry in tab.entries do
+if entry.handle.searchMatched then
+table.insert(matches, { tab = tab, handle = entry.handle })
+end
+end
+end
+for _, tab in self:navOrder() do
+if not tab.Hidden then
+collect(tab)
+for _, page in self.subPages do
+if page.rootTab == tab then
+collect(page)
+end
+end
+end
+end
+return matches
+end
+function Search:JumpToMatch(step)
+local matches = self:searchMatches()
+if #matches == 0 then
+return nil
+end
+local index = self.matchIndex
+index = if index then (index - 1 + (step or 1)) % #matches + 1 else (if (step or 1) < 0 then #matches else 1)
+self.matchIndex = index
+local found = matches[index]
+self:SelectTab(found.tab)
+SearchFocus.reveal(self, found.tab, found.handle)
+self:updateMatchCounter(#matches)
+return found.handle
+end
+function Search:updateMatchCounter(total)
+local counter = self.searchCounter
+if not counter then
+return
+end
+total = total or #self:searchMatches()
+counter.Visible = self.query ~= "" and total > 0
+counter.Text = if self.matchIndex then Strings.get("{index} of {total}", { index = self.matchIndex, total = total }) else tostring(total)
+end
+return Search
+end
+modules["Window/Surface"] = function()
+local Background = import("Core/Background")
+local Create = import("Core/Create")
+local Icons = import("Core/Icons")
+local Styles = import("Core/Styles")
+local Theme = import("Core/Theme")
+local Surface = {}
+Styles.register("Window", "Solid", {})
+Styles.register("Window", "Glass", { transparency = 0.14, sheen = true, edge = "text", edgeTransparency = 0.82 })
+Styles.register("Window", "Gradient", { gradient = true })
+Styles.register("Window", "Image", { image = true })
+local SHADOW_IMAGE = "rbxassetid://8992230677"
+local SHADOW_SPREAD = 50
+function Surface:buildShadow()
+local root, scope, options = self.root, self.scope, self.options
+local shadow = Create.new("Frame", { Name = "Shadow", AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 0, Parent = self.gui })
+scope:add(shadow)
+local scale = Create.new("UIScale", { Scale = self.scale, Parent = shadow })
+Create.new("ImageLabel", {
+Name = "Image",
+Size = UDim2.new(1, SHADOW_SPREAD * 2, 1, SHADOW_SPREAD * 2),
+AnchorPoint = Vector2.new(0.5, 0.5),
+Position = UDim2.new(0.5, 0, 0.5, 6),
+Image = options.ShadowImage or SHADOW_IMAGE,
+ImageColor3 = Color3.new(0, 0, 0),
+ImageTransparency = math.clamp(tonumber(options.ShadowTransparency) or 0.5, 0, 1),
+ScaleType = Enum.ScaleType.Slice,
+SliceCenter = Rect.new(99, 99, 99, 99),
+Parent = shadow,
+})
+local function follow()
+shadow.Size = root.Size
+shadow.Position = root.Position
+shadow.Visible = root.Visible and not self.shadowOff
+scale.Scale = self.uiScale.Scale
+end
+for _, property in { "Size", "Position", "Visible" } do
+scope:connect(root:GetPropertyChangedSignal(property), follow)
+end
+scope:connect(self.uiScale:GetPropertyChangedSignal("Scale"), follow)
+follow()
+self.shadow = shadow
+end
+function Surface:buildSurface()
+local look = Styles.pick("Window", nil, self)
+local root, options = self.root, self.options
+self.surfaceLook = look
+if look.edge then
+local stroke = root:FindFirstChildOfClass("UIStroke")
+Theme.bind(stroke, "Color", look.edge)
+stroke.Transparency = look.edgeTransparency or 0
+end
+if look.sheen then
+Create.new("Frame", {
+Name = "Sheen",
+Size = UDim2.new(1, 0, 0, 140),
+ZIndex = 0,
+BackgroundColor3 = Color3.new(1, 1, 1),
+BackgroundTransparency = 0.94,
+Parent = root,
+}, {
+Create.new("UIGradient", {
+Rotation = 90,
+Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+}),
+})
+end
+if look.gradient then
+local gradient = Create.new("UIGradient", { Rotation = 35, Parent = root })
+local function tint()
+local base = Theme.color("background")
+gradient.Color = ColorSequence.new(base:Lerp(Theme.color("accent"), 0.1), base)
+end
+tint()
+Theme.unbind(root, "BackgroundColor3")
+root.BackgroundColor3 = Color3.new(1, 1, 1)
+self.scope:connect(Theme.Changed, tint)
+end
+if look.image or options.BackgroundImage then
+local image = Create.new("ImageLabel", {
+Name = "Backdrop",
+Size = UDim2.fromScale(1, 1),
+ZIndex = 0,
+ScaleType = Enum.ScaleType.Crop,
+ImageTransparency = math.clamp(tonumber(options.BackgroundImageTransparency) or 0.75, 0, 1),
+Parent = root,
+})
+Create.corner(12, image)
+Icons.apply(image, options.BackgroundImage)
+self.backdrop = image
+end
+self:SetTransparency(tonumber(options.Transparency) or look.transparency or 0)
+if options.Background then
+self:SetBackground(options.Background)
+end
+end
+function Surface:SetBackground(spec)
+if self.movingBackground then
+self.movingBackground.Destroy()
+self.movingBackground = nil
+end
+local seeThrough = if type(spec) == "table" and tonumber(spec.SeeThrough) then tonumber(spec.SeeThrough) else 0.35
+self.cardSeeThrough = if spec then math.clamp(seeThrough, 0, 0.6) else 0
+local places = table.clone(self.tabs)
+for _, page in self.subPages do
+table.insert(places, page)
+end
+for _, place in places do
+for _, section in place.sections do
+section:applySeeThrough()
+end
+end
+local controller = Background.new(self.root, spec, {
+Intensity = 0.75,
+Radius = 12,
+Vignette = true,
+Scale = function()
+return self.scale
+end,
+})
+if not controller then
+return
+end
+self.movingBackground = controller
+local connection = self.root:GetPropertyChangedSignal("Visible"):Connect(function()
+controller.SetVisible(self.root.Visible)
+end)
+local destroy = controller.Destroy
+function controller.Destroy()
+connection:Disconnect()
+destroy()
+end
+self.scope:add(controller.Destroy)
+end
+function Surface:SetTransparency(value)
+self.transparency = math.clamp(tonumber(value) or 0, 0, 0.6)
+self.root.BackgroundTransparency = self.transparency
+return self.transparency
+end
+return Surface
+end
 modules["Window/Switches"] = function()
 local Lighting = game:GetService("Lighting")
 local CommandPalette = import("Overlays/CommandPalette")
 local Motion = import("Core/Motion")
+local Schema = import("Core/Schema")
 local NoticeCenter = import("Overlays/NoticeCenter")
 local Switches = {}
 local ALIASES = { Minimize = "Minimizable", Resize = "Resizable" }
@@ -22219,14 +23141,6 @@ copy[older] = copy[plain]
 end
 end
 return copy
-end
-local function settings(value)
-if value == true then
-return {}
-elseif type(value) == "table" then
-return value
-end
-return nil
 end
 local function applyBlur(window)
 local wanted = window.blurSize and window.Visible and not window.minimized
@@ -22253,7 +23167,7 @@ applyBlur(window)
 end
 local function hud(field, build)
 return function(window, value)
-local wanted = settings(value)
+local wanted = Schema.settings(value)
 if window[field] then
 window[field]:Destroy()
 window[field] = nil
@@ -22359,7 +23273,7 @@ window.noticeButton.Visible = on
 end
 end),
 SettingsTab = function(window, value)
-local wanted = settings(value)
+local wanted = Schema.settings(value)
 if window.settingsTab then
 window.settingsTab:SetVisible(wanted ~= nil)
 elseif wanted then
@@ -22475,7 +23389,7 @@ end
 if options.KeybindList then
 SETTERS.KeybindList(window, options.KeybindList)
 end
-if settings(options.SettingsTab) then
+if Schema.settings(options.SettingsTab) then
 task.defer(function()
 if not window.scope.cleaned and not window.settingsTab then
 SETTERS.SettingsTab(window, options.SettingsTab)
@@ -22665,71 +23579,121 @@ end)
 end
 return TabOrder
 end
-modules["Window/Window"] = function()
-local GuiService = game:GetService("GuiService")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local CommandPalette = import("Overlays/CommandPalette")
+modules["Window/Tiers"] = function()
+local Tiers = {}
+function Tiers:HasTier(name)
+local access = self.access
+if name == nil then
+return true
+end
+local rank = table.find(access.Tiers, name)
+if not rank then
+if not access.Keyless then
+warn(`[Halcyon] Tier "{name}" is not one of this window's tiers, so what it gates stays locked.`)
+end
+return false
+end
+return access.Rank >= rank
+end
+function Tiers:IsPaid()
+local access = self.access
+return access.PaidRank ~= nil and access.Rank >= access.PaidRank
+end
+function Tiers:allows(requirement)
+if requirement == true then
+return self:IsPaid()
+end
+return self:HasTier(requirement)
+end
+function Tiers:applyGate(handle, requirement)
+if handle.MissingText then
+handle:Lock(handle.MissingText, "wrench")
+return
+end
+if self:allows(requirement) then
+handle:Unlock()
+return
+end
+local wording = self:lockWording(requirement, handle.LockText, handle.LockHint)
+handle:Lock(wording, if requirement == true then "crown" else "lock", handle.QuietLock)
+end
+function Tiers:lockWording(requirement, ownText, ownHint)
+local paid = requirement == true
+local wording = ownText
+if not wording and paid then
+wording = self.paidLockText
+elseif not wording then
+wording = string.gsub(self.lockText, "{tier}", function()
+return requirement
+end)
+end
+return wording, ownHint or (if paid then self.paidLockHint else self.lockHint)
+end
+function Tiers:gate(handle, requirement)
+self.gated[handle] = requirement
+handle.scope:add(function()
+self.gated[handle] = nil
+end)
+if not self:allows(requirement) then
+self:applyGate(handle, requirement)
+end
+end
+function Tiers:applyGates()
+for handle, requirement in self.gated do
+self:applyGate(handle, requirement)
+end
+for _, section in self.lockedSections do
+section:refreshLock()
+end
+end
+function Tiers:GetTier()
+return self.access.Tier
+end
+function Tiers:GetKeyExpiry()
+local expires = self.access.ExpiresAt
+return if expires then math.max(expires - os.time(), 0) else nil
+end
+function Tiers:SetTier(name)
+local access = self.access
+local rank = table.find(access.Tiers, name)
+if not rank then
+return false
+end
+access.Tier, access.Rank = name, rank
+self:applyGates()
+self:buildNav()
+return true
+end
+function Tiers:SetLockText(text, paidText)
+self.lockText = text or self.lockText
+self.paidLockText = paidText or self.paidLockText
+self:applyGates()
+end
+function Tiers:SetLockHint(hint, paidHint)
+if hint ~= nil then
+self.lockHint = hint
+end
+if paidHint ~= nil then
+self.paidLockHint = paidHint
+end
+self:applyGates()
+end
+return Tiers
+end
+modules["Window/Topbar"] = function()
 local Assets = import("Core/Assets")
-local Config = import("Features/Config")
 local Create = import("Core/Create")
-local Dialog = import("Overlays/Dialog")
 local Drag = import("Core/Drag")
 local Env = import("Core/Env")
 local Hairline = import("Core/Hairline")
 local Header = import("Window/Header")
-local Home = import("Features/Home")
 local Icons = import("Core/Icons")
 local Motion = import("Core/Motion")
-local Mount = import("Core/Mount")
-local Notifications = import("Overlays/Notifications")
-local Panels = import("Overlays/Panels")
-local Personalise = import("Features/Personalise")
-local Popup = import("Overlays/Popup")
 local Profile = import("Features/Profile")
-local Registry = import("Elements/Registry")
-local Signal = import("Core/Signal")
-local Resize = import("Core/Resize")
 local Strings = import("Core/Strings")
-local Translate = import("Core/Translate")
 local Styles = import("Core/Styles")
-local Switches = import("Window/Switches")
-local Tab = import("Containers/Tab")
-local UpdateLog = import("Features/UpdateLog")
 local Theme = import("Core/Theme")
-local Schema = import("Core/Schema")
-local Favourites = import("Features/Favourites")
-local TabOrder = import("Window/TabOrder")
-local SearchFocus = import("Overlays/SearchFocus")
-local Background = import("Core/Background")
-local Builder = import("Features/Builder")
-local Games = import("Features/Games")
-local Services = import("Features/Services")
-local NARROW = 560
-local COLUMNS = 520
-local LANES = { Sidebar = 196, Rail = 60 }
-local STRIPS = { Top = 46, Dock = 58 }
-local MINIMIZE = { Topbar = true, Pill = true, Chip = true }
-for _, name in { "Sidebar", "Rail", "Top", "Dock" } do
-Styles.register("Navigation", name, { lane = LANES[name], strip = STRIPS[name] })
-end
-for _, name in { "Topbar", "Pill", "Chip" } do
-Styles.register("Minimize", name, {})
-end
-Styles.register("Window", "Solid", {})
-Styles.register("Window", "Glass", { transparency = 0.14, sheen = true, edge = "text", edgeTransparency = 0.82 })
-Styles.register("Window", "Gradient", { gradient = true })
-Styles.register("Window", "Image", { image = true })
-Styles.register("Open", "Rise", { offset = Vector2.new(0, 14) })
-Styles.register("Open", "Pop", { scale = 0.96 })
-Styles.register("Open", "Zoom", { scale = 0.86, timing = "spring" })
-Styles.register("Open", "Drop", { offset = Vector2.new(0, -18) })
-Styles.register("Open", "Slide", { offset = Vector2.new(-28, 0) })
-Styles.register("Open", "Unroll", { unroll = true })
-Styles.register("Open", "None", {})
-Styles.register("PageTransition", "Rise", { offset = Vector2.new(0, 8) })
-Styles.register("PageTransition", "Slide", { offset = Vector2.new(16, 0) })
-Styles.register("PageTransition", "None", {})
+local Topbar = {}
 Styles.register("Controls", "Default", {})
 Styles.register("Controls", "Mac", { dots = true })
 Styles.register("TopbarImage", "Circle", { corner = -1 })
@@ -22738,574 +23702,7 @@ Styles.register("TopbarImage", "Square", { corner = 3 })
 Styles.register("TopbarImage", "Squircle", { corner = 11, size = 30 })
 Styles.register("TopbarImage", "Ring", { corner = -1, ring = true })
 Styles.register("TopbarImage", "Badge", { corner = 8, dot = true })
-local SNAP = 18
-local SHADOW_IMAGE = "rbxassetid://8992230677"
-local SHADOW_SPREAD = 50
-local MIN_SIZE = Vector2.new(420, 300)
-local PINNED = "Pinned (Halcyon)"
-local DEFAULT_SIZE = Vector2.new(740, 500)
-local PREFERENCES_VERSION = 1
-local Window = {}
-Window.__index = Window
-local function readPreferences(path)
-local content = Env.read(path)
-if not content then
-return {}
-end
-local ok, saved = Env.decode(content)
-if not ok or type(saved) ~= "table" or saved.version ~= PREFERENCES_VERSION then
-return {}
-end
-return saved
-end
-local function keyFromName(name)
-if type(name) ~= "string" or name == "" then
-return nil
-end
-local ok, key = pcall(function()
-return Enum.KeyCode[name]
-end)
-return if ok then key else nil
-end
-local function centred(instance)
-instance.AnchorPoint = Vector2.new(0.5, 0.5)
-instance.Position = UDim2.fromScale(0.5, 0.5)
-return instance
-end
-function Window.new(library, options, access)
-options = Switches.normalize(options)
-local self = setmetatable({}, Window)
-self.library, self.options = library, options
-self.scope = library.scope:child()
-self.folder = Env.safeName(options.Folder or options.Title) or "Default"
-self.config = Config.new(self.folder, Config.gameKey(options.Configs))
-self.Errors, self.ErrorsChanged = {}, Signal.new()
-self.builder = Builder.new(self)
-self.showErrors = options.ShowErrors ~= false
-self.preferencesPath = `Halcyon/{self.folder}/settings.json`
-self.Flags, self.tabs, self.keybinds, self.gated = {}, {}, {}, {}
-self.subPages = {}
-self.SectionPopped = Signal.new()
-self.UpdateAvailable = Signal.new()
-self.OnUnload, self.KeybindsChanged, self.TabChanged, self.Tick = Signal.new(), Signal.new(), Signal.new(), Signal.new()
-self.ConfigChanged = Signal.new()
-self.query = ""
-self.Visible = true
-self.Title, self.Subtitle, self.Icon = options.Title or "Halcyon", options.Subtitle, options.Icon
-self.styles = Styles.defaults(options)
-self.header = Styles.pick("Header", nil, self)
-self.topbarHeight = self.header.height or 48
-self.sectionStyle = options.SectionStyle
-self.sliderTooltips = options.SliderTooltips ~= false
-self.sliderTooltipStyle = options.SliderTooltipStyle or "Rounded"
-self.toggleOutline = options.ToggleOutline ~= false
-self.toggleOutlineColor = options.ToggleOutlineColor
-self.toggleThumb = options.ToggleThumb or "Circle"
-self.lockShimmer = options.LockShimmer ~= false
-self.buttonEffect = options.ButtonEffect or "Sweep"
-if not access and type(options.Tiers) == "table" then
-local rank = table.find(options.Tiers, options.Tier) or 1
-access = {
-Tiers = table.clone(options.Tiers),
-Tier = options.Tiers[rank],
-Rank = rank,
-PaidRank = table.find(options.Tiers, options.PaidTier or "Paid"),
-}
-elseif not access then
-access = { Tiers = {}, Tier = "Keyless", Rank = 0, Keyless = true }
-end
-self.access = access
-self.lockText = options.LockText or Strings.get("Requires {tier}")
-self.paidLockText = options.PaidLockText or Strings.get("Paid only")
-self.lockHint = options.LockHint
-self.paidLockHint = options.PaidLockHint or Strings.get("Unlock with a paid key")
-self.lockedSections = {}
-local saved = if options.SavePreferences == false then {} else readPreferences(self.preferencesPath)
-self.languagePicked = if type(saved.language) == "string" then saved.language else nil
-self.popOutState = if type(saved.popOuts) == "table" then saved.popOuts else {}
-self.personal, self.customThemes = {}, {}
-Personalise.loadThemes(self, saved.themes)
-Personalise.restore(self, saved.personal, true)
-local function style(name)
-return if LANES[name] or STRIPS[name] then name else nil
-end
-self.tabStyle = style(saved.tabStyle) or style(options.TabStyle) or "Sidebar"
-self.scale = math.clamp(tonumber(saved.scale) or tonumber(options.Scale) or 1, 0.75, 1.25)
-self.toggleKey = keyFromName(saved.toggleKey) or options.ToggleKey or Enum.KeyCode.RightShift
-self.minimizeStyle = if MINIMIZE[saved.minimizeStyle] then saved.minimizeStyle elseif MINIMIZE[options.MinimizeStyle] then options.MinimizeStyle else "Topbar"
-self.collapsedGroups = {}
-for _, name in if type(saved.collapsedGroups) == "table" then saved.collapsedGroups else options.CollapsedGroups or {} do
-if type(name) == "string" then
-self.collapsedGroups[name] = true
-end
-end
-self.profile = Profile.settings(options.Profile)
-if type(saved.anonymous) == "boolean" then
-self.profile.Anonymous = saved.anonymous
-end
-self.updateSeen = if type(saved.updateSeen) == "string" then saved.updateSeen else nil
-self.changelogSeen = if type(saved.changelog) == "string" then saved.changelog else nil
-self.seenSpotlights = {}
-for _, id in if type(saved.seen) == "table" then saved.seen else {} do
-if type(id) == "string" then
-self.seenSpotlights[id] = true
-end
-end
-if saved.motion == "reduced" or saved.reducedMotion == true then
-Motion.setPlayerChoice(true)
-elseif saved.motion == "full" then
-Motion.setPlayerChoice(false)
-else
-Motion.setPlayerChoice(nil)
-end
-if type(options.Theme) == "table" then
-local added, message = Theme.add(options.Theme)
-if added then
-Theme.set(options.Theme.Name)
-else
-warn("[Halcyon] " .. message)
-end
-elseif options.Theme then
-Theme.set(options.Theme)
-end
-if type(saved.theme) == "string" then
-Theme.set(saved.theme)
-end
-local size = options.Size
-self.size = if typeof(size) == "Vector2" then size elseif typeof(size) == "UDim2" then Vector2.new(size.X.Offset, size.Y.Offset) else DEFAULT_SIZE
-local function point(value)
-return if type(value) == "table" and type(value.x) == "number" and type(value.y) == "number" then Vector2.new(value.x, value.y) else nil
-end
-self.size = point(saved.size) or self.size
-self.placed = point(saved.position)
-library.scale = self.scale
-Hairline.setScale(self.scale)
-self.gui = Create.new("ScreenGui", { Name = "Halcyon", DisplayOrder = library.displayOrder, Parent = Mount.parent() })
-self.scope:add(self.gui)
-Translate.watch(self.gui)
-self.root = centred(Create.new("Frame", {
-Name = "Window",
-Active = true,
-ClipsDescendants = true,
-Theme = { BackgroundColor3 = "background" },
-Parent = self.gui,
-}))
-Create.corner(12, self.root)
-Create.stroke("stroke", self.root)
-self.uiScale = Create.new("UIScale", { Scale = self.scale, Parent = self.root })
-Create.new("UISizeConstraint", { MinSize = Vector2.new(240, 48), MaxSize = Vector2.new(1600, 1000), Parent = self.root })
-if options.Shadow ~= false then
-self:buildShadow()
-end
-self:buildSurface()
-self:buildTopbar()
-self.body = Create.new("Frame", {
-Name = "Body",
-Position = UDim2.fromOffset(0, self.topbarHeight),
-Size = UDim2.new(1, 0, 1, -self.topbarHeight),
-ClipsDescendants = true,
-Parent = self.root,
-})
-self.pages = Create.new("Frame", { Name = "Pages", Parent = self.body })
-self.empty = centred(Create.new("TextLabel", {
-Name = "Empty",
-Text = "",
-Size = UDim2.new(1, -32, 0, 40),
-TextWrapped = true,
-TextXAlignment = Enum.TextXAlignment.Center,
-Visible = false,
-Theme = { TextColor3 = "textMuted" },
-Parent = self.pages,
-}))
-self.openButton = Create.new("TextButton", {
-Name = "Open",
-Text = "",
-Size = UDim2.fromOffset(48, 48),
-AnchorPoint = Vector2.new(0.5, 0),
-Position = UDim2.new(0.5, 0, 0, 10),
-Visible = false,
-Theme = { BackgroundColor3 = "surface" },
-Parent = self.gui,
-})
-Create.corner(-1, self.openButton)
-Create.stroke("stroke", self.openButton)
-centred(Create.icon(self.Icon or "menu", 22, "accent", self.openButton))
-Drag.move(self.scope, self.openButton, self.openButton, {
-onTap = function()
-self:restore()
-end,
-})
-self.pill = Create.new("TextButton", {
-Name = "Pill",
-Text = "",
-Size = UDim2.fromOffset(0, 44),
-AutomaticSize = Enum.AutomaticSize.X,
-AnchorPoint = Vector2.new(0.5, 0),
-Position = UDim2.new(0.5, 0, 0, 10),
-Visible = false,
-Theme = { BackgroundColor3 = "surface" },
-Parent = self.gui,
-})
-Create.corner(-1, self.pill)
-Create.stroke("stroke", self.pill)
-Create.padding(self.pill, 16, 0)
-Create.list(self.pill, "Horizontal", 8)
-Create.icon(self.Icon or "menu", 16, "accent", self.pill)
-self.pillLabel = Create.new("TextLabel", {
-Name = "Title",
-Size = UDim2.fromScale(0, 1),
-AutomaticSize = Enum.AutomaticSize.X,
-Text = self.Title,
-TextSize = 13,
-Weight = "bold",
-LayoutOrder = 1,
-Theme = { TextColor3 = "text" },
-Parent = self.pill,
-})
-Create.icon("maximize-2", 14, "textMuted", self.pill).LayoutOrder = 2
-Drag.move(self.scope, self.pill, self.pill, {
-onTap = function()
-self:restore()
-end,
-})
-if not library.touch and options.Resizable ~= false then
-self:buildGrip()
-end
-self.scope:connect(UserInputService.InputBegan, function(input, processed)
-if not processed and not library.listeningForKey and self.toggleKey and input.KeyCode == self.toggleKey then
-self:menuKey()
-end
-end)
-self.scope:connect(self.gui:GetPropertyChangedSignal("AbsoluteSize"), function()
-self:layout()
-end)
-self.scope:add(Theme.Changed:Connect(function()
-self:savePreferences()
-end))
-if options.CommandPalette then
-self.paletteBound = true
-CommandPalette.bind(self)
-end
-Personalise.restore(self, saved.personal, false)
-local updates = UpdateLog.settings(options.UpdateLog)
-if updates then
-self.pendingUpdates = {}
-task.defer(function()
-if self.scope.cleaned then
-return
-end
-local log = UpdateLog.build(self, updates)
-for _, update in self.pendingUpdates do
-log.add(update)
-end
-self.pendingUpdates = nil
-end)
-end
-if options.FocusRing ~= false then
-self:buildFocusRing()
-end
-Switches.build(self)
-if options.TabReorder then
-TabOrder.setup(self, saved.tabOrder)
-end
-Services.watchUpdates(self, options.UpdateCheck)
-self:layout()
-if options.Favourites then
-Favourites.setup(self, saved.favourites)
-end
-self:pop(true)
-return self
-end
-function Window:Set(name, value)
-return Switches.set(self, name, value)
-end
-function Window:Get(name)
-return Switches.get(self, name)
-end
-function Window:buildFocusRing()
-local ring = Create.new("Frame", { Name = "FocusRing", Size = UDim2.new(1, 6, 1, 6), Position = UDim2.fromOffset(-3, -3), BackgroundTransparency = 1 })
-Create.corner(10, ring)
-Create.new("UIStroke", { Thickness = 2, Theme = { Color = "focus" }, Parent = ring })
-self.scope:add(ring)
-local function mark(instance)
-if instance:IsA("GuiButton") or instance:IsA("TextBox") then
-instance.SelectionImageObject = ring
-end
-end
-for _, instance in self.gui:GetDescendants() do
-mark(instance)
-end
-self.scope:connect(self.gui.DescendantAdded, mark)
-self.scope:connect(UserInputService.InputBegan, function(input, processed)
-if processed or input.KeyCode ~= Enum.KeyCode.ButtonSelect then
-return
-end
-self:Toggle()
-if self.Visible and self.selected and self.selected.button then
-GuiService.SelectedObject = self.selected.button
-end
-end)
-end
-function Window:SetPersonal(key, value)
-return Personalise.set(self, key, value)
-end
-function Window:PersonaliseSection(tab, options)
-return Translate.quietly(Personalise.section, self, tab, options)
-end
-function Window:ThemeBuilder(tab, options)
-return Translate.quietly(Personalise.builder, self, tab, options)
-end
-function Window:Loading(options)
-return Panels.loading(self, options)
-end
-function Window:Changelog(options)
-return Panels.changelog(self, options)
-end
-function Window:Home(options)
-if self.home then
-return self.home.tab
-end
-options = options or {}
-Schema.check("Home", options, Schema.home)
-return Home.build(self, options)
-end
-function Window:About(tab, options)
-return Panels.about(self, tab, options)
-end
-function Window:AddUpdate(update)
-if self.updateLog then
-self.updateLog.add(update)
-elseif self.pendingUpdates then
-table.insert(self.pendingUpdates, update)
-else
-warn("[Halcyon] AddUpdate needs UpdateLog = true on CreateWindow.")
-end
-end
-function Window:Lock(options)
-return Panels.lock(self, options)
-end
-function Window:Unlock()
-return Panels.unlock(self)
-end
-function Window:OpenPalette()
-return CommandPalette.open(self)
-end
-function Window:buildShadow()
-local root, scope, options = self.root, self.scope, self.options
-local shadow = Create.new("Frame", { Name = "Shadow", AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 0, Parent = self.gui })
-scope:add(shadow)
-local scale = Create.new("UIScale", { Scale = self.scale, Parent = shadow })
-Create.new("ImageLabel", {
-Name = "Image",
-Size = UDim2.new(1, SHADOW_SPREAD * 2, 1, SHADOW_SPREAD * 2),
-AnchorPoint = Vector2.new(0.5, 0.5),
-Position = UDim2.new(0.5, 0, 0.5, 6),
-Image = options.ShadowImage or SHADOW_IMAGE,
-ImageColor3 = Color3.new(0, 0, 0),
-ImageTransparency = math.clamp(tonumber(options.ShadowTransparency) or 0.5, 0, 1),
-ScaleType = Enum.ScaleType.Slice,
-SliceCenter = Rect.new(99, 99, 99, 99),
-Parent = shadow,
-})
-local function follow()
-shadow.Size = root.Size
-shadow.Position = root.Position
-shadow.Visible = root.Visible and not self.shadowOff
-scale.Scale = self.uiScale.Scale
-end
-for _, property in { "Size", "Position", "Visible" } do
-scope:connect(root:GetPropertyChangedSignal(property), follow)
-end
-scope:connect(self.uiScale:GetPropertyChangedSignal("Scale"), follow)
-follow()
-self.shadow = shadow
-end
-function Window:buildSurface()
-local look = Styles.pick("Window", nil, self)
-local root, options = self.root, self.options
-self.surfaceLook = look
-if look.edge then
-local stroke = root:FindFirstChildOfClass("UIStroke")
-Theme.bind(stroke, "Color", look.edge)
-stroke.Transparency = look.edgeTransparency or 0
-end
-if look.sheen then
-Create.new("Frame", {
-Name = "Sheen",
-Size = UDim2.new(1, 0, 0, 140),
-ZIndex = 0,
-BackgroundColor3 = Color3.new(1, 1, 1),
-BackgroundTransparency = 0.94,
-Parent = root,
-}, {
-Create.new("UIGradient", {
-Rotation = 90,
-Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
-}),
-})
-end
-if look.gradient then
-local gradient = Create.new("UIGradient", { Rotation = 35, Parent = root })
-local function tint()
-local base = Theme.color("background")
-gradient.Color = ColorSequence.new(base:Lerp(Theme.color("accent"), 0.1), base)
-end
-tint()
-Theme.unbind(root, "BackgroundColor3")
-root.BackgroundColor3 = Color3.new(1, 1, 1)
-self.scope:connect(Theme.Changed, tint)
-end
-if look.image or options.BackgroundImage then
-local image = Create.new("ImageLabel", {
-Name = "Backdrop",
-Size = UDim2.fromScale(1, 1),
-ZIndex = 0,
-ScaleType = Enum.ScaleType.Crop,
-ImageTransparency = math.clamp(tonumber(options.BackgroundImageTransparency) or 0.75, 0, 1),
-Parent = root,
-})
-Create.corner(12, image)
-Icons.apply(image, options.BackgroundImage)
-self.backdrop = image
-end
-self:SetTransparency(tonumber(options.Transparency) or look.transparency or 0)
-if options.Background then
-self:SetBackground(options.Background)
-end
-end
-function Window:SetBackground(spec)
-if self.movingBackground then
-self.movingBackground.Destroy()
-self.movingBackground = nil
-end
-local seeThrough = if type(spec) == "table" and tonumber(spec.SeeThrough) then tonumber(spec.SeeThrough) else 0.35
-self.cardSeeThrough = if spec then math.clamp(seeThrough, 0, 0.6) else 0
-local places = table.clone(self.tabs)
-for _, page in self.subPages do
-table.insert(places, page)
-end
-for _, place in places do
-for _, section in place.sections do
-section:applySeeThrough()
-end
-end
-local controller = Background.new(self.root, spec, {
-Intensity = 0.75,
-Radius = 12,
-Vignette = true,
-Scale = function()
-return self.scale
-end,
-})
-if not controller then
-return
-end
-self.movingBackground = controller
-local connection = self.root:GetPropertyChangedSignal("Visible"):Connect(function()
-controller.SetVisible(self.root.Visible)
-end)
-local destroy = controller.Destroy
-function controller.Destroy()
-connection:Disconnect()
-destroy()
-end
-self.scope:add(controller.Destroy)
-end
-function Window:SetTransparency(value)
-self.transparency = math.clamp(tonumber(value) or 0, 0, 0.6)
-self.root.BackgroundTransparency = self.transparency
-return self.transparency
-end
-function Window:pop(firstOpen)
-if not self.root.Visible then
-return
-end
-self.motionGeneration = (self.motionGeneration or 0) + 1
-local generation = self.motionGeneration
-local look = Styles.pick("Open", nil, self)
-if Motion.reduced then
-return
-end
-local timing = look.timing or "base"
-local function start()
-local rest = { position = self.root.Position, size = self.root.Size }
-if look.scale then
-self.uiScale.Scale = self.scale * look.scale
-end
-if look.offset then
-self.root.Position = rest.position + UDim2.fromOffset(look.offset.X, look.offset.Y)
-end
-local unroll = look.unroll and not self.minimized
-if unroll then
-self.root.Size = UDim2.fromOffset(rest.size.X.Offset, self.topbarHeight)
-end
-local function move()
-if look.scale then
-Motion.tween(self.uiScale, timing, { Scale = self.scale })
-end
-if look.offset then
-Motion.tween(self.root, timing, { Position = rest.position })
-end
-if unroll then
-Motion.tween(self.root, "slow", { Size = rest.size })
-end
-end
-local function settle()
-self.uiScale.Scale = self.scale
-self.root.Position, self.root.Size = rest.position, rest.size
-end
-return move, settle
-end
-if not firstOpen then
-local move = start()
-move()
-return
-end
-task.defer(function()
-if generation ~= self.motionGeneration or self.scope.cleaned or not self.root.Visible then
-return
-end
-local move, settle = start()
-RunService.RenderStepped:Wait()
-RunService.Heartbeat:Wait()
-if self.scope.cleaned then
-return
-end
-if generation ~= self.motionGeneration then
-settle()
-else
-move()
-end
-end)
-end
-function Window:unpop(done)
-self.motionGeneration = (self.motionGeneration or 0) + 1
-local generation = self.motionGeneration
-local look = Styles.pick("Open", nil, self)
-if Motion.reduced or not self.styles.Open or not self.root.Visible or not (look.scale or look.offset or look.unroll) then
-done()
-return
-end
-if look.scale then
-Motion.tween(self.uiScale, "fast", { Scale = self.scale * look.scale })
-end
-local rest = self.root.Position
-if look.offset then
-Motion.tween(self.root, "fast", { Position = rest + UDim2.fromOffset(look.offset.X, look.offset.Y) })
-end
-if look.unroll then
-Motion.tween(self.root, "fast", { Size = UDim2.fromOffset(self.root.Size.X.Offset, self.topbarHeight) })
-end
-task.delay(0.13, function()
-if generation ~= self.motionGeneration or self.scope.cleaned then
-return
-end
-done()
-self.uiScale.Scale = self.scale
-self:layout()
-end)
-end
-function Window:buildTopbar()
+function Topbar:buildTopbar()
 local scope = self.scope
 local header = self.header
 local topbar = Create.new("Frame", { Name = "Topbar", Size = UDim2.new(1, 0, 0, self.topbarHeight), ZIndex = 3, Parent = self.root })
@@ -23408,7 +23805,7 @@ Parent = actions,
 Create.list(self.chipHolder, "Horizontal", 0)
 local function action(icon, order, callback)
 local button = Create.new("TextButton", { Name = icon, Text = "", Size = UDim2.new(0, if self.library.touch then 44 else 40, 1, 0), LayoutOrder = order, Parent = actions })
-local glyph = centred(Create.icon(icon, 16, "textMuted", button))
+local glyph = Create.centred(Create.icon(icon, 16, "textMuted", button))
 scope:connect(button.MouseEnter, function()
 Theme.bind(glyph, "ImageColor3", "text")
 end)
@@ -23439,7 +23836,7 @@ self.closeButton.Visible = self.options.Close ~= false
 end
 Drag.move(scope, topbar, self.root, self:dragOptions())
 end
-function Window:dragOptions()
+function Topbar:dragOptions()
 return {
 enabled = function()
 return not self.dragLocked
@@ -23452,13 +23849,7 @@ self:savePreferences()
 end,
 }
 end
-function Window:minimizeMode()
-if self.sidebarHeader and self.minimizeStyle == "Topbar" then
-return "Pill"
-end
-return self.minimizeStyle
-end
-function Window:buildTopbarImage(brand, source)
+function Topbar:buildTopbarImage(brand, source)
 local look = Styles.pick("TopbarImage", self.options.TopbarImageStyle, self)
 local size = self.header.image or look.size or 28
 local holder = Create.new("Frame", { Name = "TopbarImage", Size = UDim2.fromOffset(size, size), Parent = brand })
@@ -23495,7 +23886,7 @@ end
 self.topbarImage = image
 return image
 end
-function Window:buildDots(brand)
+function Topbar:buildDots(brand)
 local scope = self.scope
 local size = if self.library.touch then 18 else 13
 local group = Create.new("Frame", { Name = "Dots", Size = UDim2.fromOffset(size * 3 + 16, size), LayoutOrder = -1, Parent = brand })
@@ -23504,7 +23895,7 @@ local glyphs = {}
 local function dot(role, icon, order, callback)
 local button = Create.new("TextButton", { Name = icon, Text = "", Size = UDim2.fromOffset(size, size), LayoutOrder = order, Theme = { BackgroundColor3 = role }, Parent = group })
 Create.corner(-1, button)
-local glyph = centred(Create.icon(icon, size - 5, "background", button))
+local glyph = Create.centred(Create.icon(icon, size - 5, "background", button))
 glyph.ImageTransparency = 1
 table.insert(glyphs, glyph)
 scope:connect(button.Activated, callback)
@@ -23541,29 +23932,7 @@ end
 end)
 return group
 end
-function Window:snap(corner)
-if not self.options.Snap then
-return corner
-end
-local view = self.gui.AbsoluteSize
-local shown = self.root.AbsoluteSize
-local margin = 8
-local x, y = corner.X, corner.Y
-if math.abs(x - margin) < SNAP then
-x = margin
-elseif math.abs(x + shown.X - (view.X - margin)) < SNAP then
-x = view.X - margin - shown.X
-elseif math.abs(x + shown.X / 2 - view.X / 2) < SNAP then
-x = view.X / 2 - shown.X / 2
-end
-if math.abs(y - margin) < SNAP then
-y = margin
-elseif math.abs(y + shown.Y - (view.Y - margin)) < SNAP then
-y = view.Y - margin - shown.Y
-end
-return Vector2.new(math.round(x), math.round(y))
-end
-function Window:AddTopbarButton(options)
+function Topbar:AddTopbarButton(options)
 options = options or {}
 self.extraButtons = (self.extraButtons or 0) + 1
 local glyph = self.topbarAction(options.Icon or "circle", 1 + self.extraButtons / 100, function()
@@ -23575,6 +23944,607 @@ Destroy = function()
 button:Destroy()
 end,
 }
+end
+function Topbar:fitTopbarSearch()
+local search, box = self.topbarSearch, self.topbarBox
+local folded = self.narrowTopbar and not box:IsFocused() and box.Text == ""
+search.Size = UDim2.fromOffset(if folded then 34 elseif self.narrowTopbar then 150 else 170, 30)
+box.Position = UDim2.fromOffset(if folded then 0 else 32, 0)
+box.Size = if folded then UDim2.fromScale(1, 1) else UDim2.new(1, -38, 1, 0)
+box.PlaceholderText = if folded then "" else Strings.get("Search")
+end
+function Topbar:SetTitle(title)
+self.Title = title
+for _, label in { self.topbarTitle, self.titleLabel, self.pillLabel } do
+label.Text = title
+end
+end
+function Topbar:SetVersion(version)
+local text = if version == nil then "" else tostring(version)
+self.options.Version = if text == "" then nil else text
+self.versionTag.Text = text
+self.versionTag.Visible = text ~= "" and self.options.ShowVersion ~= false
+end
+function Topbar:SetVersionVisible(visible)
+self.options.ShowVersion = visible == true
+self.versionTag.Visible = visible == true and self.options.Version ~= nil
+end
+function Topbar:SetSubtitle(subtitle)
+self.Subtitle = subtitle
+local shown = subtitle ~= nil and subtitle ~= ""
+for _, label in { self.topbarSubtitle, self.subtitleLabel } do
+label.Text = subtitle or ""
+label.Visible = shown and not (label == self.topbarSubtitle and self.header.wordmark)
+end
+end
+return Topbar
+end
+modules["Window/Visibility"] = function()
+local RunService = game:GetService("RunService")
+local Icons = import("Core/Icons")
+local Layout = import("Window/Layout")
+local Motion = import("Core/Motion")
+local Popup = import("Overlays/Popup")
+local Strings = import("Core/Strings")
+local Styles = import("Core/Styles")
+local Switches = import("Window/Switches")
+local MINIMIZE = Layout.MINIMIZE
+local Visibility = {}
+Styles.register("Open", "Rise", { offset = Vector2.new(0, 14) })
+Styles.register("Open", "Pop", { scale = 0.96 })
+Styles.register("Open", "Zoom", { scale = 0.86, timing = "spring" })
+Styles.register("Open", "Drop", { offset = Vector2.new(0, -18) })
+Styles.register("Open", "Slide", { offset = Vector2.new(-28, 0) })
+Styles.register("Open", "Unroll", { unroll = true })
+Styles.register("Open", "None", {})
+function Visibility:pop(firstOpen)
+if not self.root.Visible then
+return
+end
+self.motionGeneration = (self.motionGeneration or 0) + 1
+local generation = self.motionGeneration
+local look = Styles.pick("Open", nil, self)
+if Motion.reduced then
+return
+end
+local timing = look.timing or "base"
+local function start()
+local rest = { position = self.root.Position, size = self.root.Size }
+if look.scale then
+self.uiScale.Scale = self.scale * look.scale
+end
+if look.offset then
+self.root.Position = rest.position + UDim2.fromOffset(look.offset.X, look.offset.Y)
+end
+local unroll = look.unroll and not self.minimized
+if unroll then
+self.root.Size = UDim2.fromOffset(rest.size.X.Offset, self.topbarHeight)
+end
+local function move()
+if look.scale then
+Motion.tween(self.uiScale, timing, { Scale = self.scale })
+end
+if look.offset then
+Motion.tween(self.root, timing, { Position = rest.position })
+end
+if unroll then
+Motion.tween(self.root, "slow", { Size = rest.size })
+end
+end
+local function settle()
+self.uiScale.Scale = self.scale
+self.root.Position, self.root.Size = rest.position, rest.size
+end
+return move, settle
+end
+if not firstOpen then
+local move = start()
+move()
+return
+end
+task.defer(function()
+if generation ~= self.motionGeneration or self.scope.cleaned or not self.root.Visible then
+return
+end
+local move, settle = start()
+RunService.RenderStepped:Wait()
+RunService.Heartbeat:Wait()
+if self.scope.cleaned then
+return
+end
+if generation ~= self.motionGeneration then
+settle()
+else
+move()
+end
+end)
+end
+function Visibility:unpop(done)
+self.motionGeneration = (self.motionGeneration or 0) + 1
+local generation = self.motionGeneration
+local look = Styles.pick("Open", nil, self)
+if Motion.reduced or not self.styles.Open or not self.root.Visible or not (look.scale or look.offset or look.unroll) then
+done()
+return
+end
+if look.scale then
+Motion.tween(self.uiScale, "fast", { Scale = self.scale * look.scale })
+end
+local rest = self.root.Position
+if look.offset then
+Motion.tween(self.root, "fast", { Position = rest + UDim2.fromOffset(look.offset.X, look.offset.Y) })
+end
+if look.unroll then
+Motion.tween(self.root, "fast", { Size = UDim2.fromOffset(self.root.Size.X.Offset, self.topbarHeight) })
+end
+task.delay(0.13, function()
+if generation ~= self.motionGeneration or self.scope.cleaned then
+return
+end
+done()
+self.uiScale.Scale = self.scale
+self:layout()
+end)
+end
+function Visibility:minimizeMode()
+if self.sidebarHeader and self.minimizeStyle == "Topbar" then
+return "Pill"
+end
+return self.minimizeStyle
+end
+function Visibility:refreshVisibility()
+for _, hook in self.visibilityHooks or {} do
+task.defer(hook)
+end
+local mode = self:minimizeMode()
+local docked = self.minimized and mode ~= "Topbar"
+self.root.Visible = self.Visible and not docked
+self.pill.Visible = self.Visible and docked and mode == "Pill"
+self.openButton.Visible = (self.Visible and docked and mode == "Chip")
+or (not self.Visible and (self.library.touch or self.options.OpenButton == true))
+end
+function Visibility:restore()
+if self.Visible then
+self:Minimize(false)
+else
+self:Show()
+end
+end
+function Visibility:Show()
+local hidden = not self.root.Visible
+self.Visible = true
+self:refreshVisibility()
+if hidden then
+self:pop()
+end
+end
+function Visibility:Hide()
+Popup.close(self.library)
+self.Visible = false
+self:unpop(function()
+if not self.Visible then
+self:refreshVisibility()
+end
+end)
+if not self.openButton.Visible and not self.hinted and self.toggleKey then
+self.hinted = true
+self:Notify({ Title = Strings.get("Menu hidden"), Content = Strings.get("Press {key} to open it again.", { key = self.toggleKey.Name }) })
+end
+end
+function Visibility:Toggle()
+if self.Visible then
+self:Hide()
+else
+self:Show()
+end
+end
+function Visibility:menuKey()
+local folds = self:minimizeMode() ~= "Topbar" and self.options.Minimizable ~= false
+if not folds or not self.Visible then
+self:Toggle()
+else
+self:Minimize(not self.minimized)
+end
+end
+function Visibility:Minimize(minimized)
+self.minimized = minimized == true
+if self.minimizeGlyph then
+Icons.apply(self.minimizeGlyph, if self.minimized then "maximize-2" else "minus")
+end
+Popup.close(self.library)
+self:layout()
+self:refreshVisibility()
+Switches.applyBlur(self)
+end
+function Visibility:SetMinimizeStyle(name)
+if not MINIMIZE[name] then
+return false
+end
+self.minimizeStyle = name
+self:layout()
+self:refreshVisibility()
+self:savePreferences()
+return true
+end
+return Visibility
+end
+modules["Window/Window"] = function()
+local UserInputService = game:GetService("UserInputService")
+local Builder = import("Features/Builder")
+local CommandPalette = import("Overlays/CommandPalette")
+local Config = import("Features/Config")
+local ConfigSection = import("Features/ConfigSection")
+local Create = import("Core/Create")
+local Dialog = import("Overlays/Dialog")
+local Drag = import("Core/Drag")
+local Env = import("Core/Env")
+local Favourites = import("Features/Favourites")
+local Hairline = import("Core/Hairline")
+local Header = import("Window/Header")
+local Home = import("Features/Home")
+local Hud = import("Features/Hud")
+local Keybind = import("Elements/Keybind")
+local Layout = import("Window/Layout")
+local Motion = import("Core/Motion")
+local Mount = import("Core/Mount")
+local Notifications = import("Overlays/Notifications")
+local Panels = import("Overlays/Panels")
+local Personalise = import("Features/Personalise")
+local Popup = import("Overlays/Popup")
+local Profile = import("Features/Profile")
+local QuickBar = import("Features/QuickBar")
+local Registry = import("Elements/Registry")
+local Schema = import("Core/Schema")
+local Services = import("Features/Services")
+local SettingsTab = import("Features/SettingsTab")
+local Sheet = import("Containers/Sheet")
+local Signal = import("Core/Signal")
+local Strings = import("Core/Strings")
+local Styles = import("Core/Styles")
+local Switches = import("Window/Switches")
+local Tab = import("Containers/Tab")
+local TabOrder = import("Window/TabOrder")
+local Theme = import("Core/Theme")
+local Translate = import("Core/Translate")
+local UpdateLog = import("Features/UpdateLog")
+local LANES, STRIPS, MINIMIZE = Layout.LANES, Layout.STRIPS, Layout.MINIMIZE
+local NARROW = 560
+local COLUMNS = 520
+local DEFAULT_SIZE = Vector2.new(740, 500)
+Styles.register("PageTransition", "Rise", { offset = Vector2.new(0, 8) })
+Styles.register("PageTransition", "Slide", { offset = Vector2.new(16, 0) })
+Styles.register("PageTransition", "None", {})
+local Window = {}
+Window.__index = Window
+for _, part in {
+import("Window/Search"),
+import("Window/Tiers"),
+import("Window/Configs"),
+import("Window/Lifecycle"),
+import("Window/Surface"),
+import("Window/Visibility"),
+import("Window/Topbar"),
+import("Window/Navigation"),
+import("Window/Frame"),
+import("Window/Preferences"),
+} do
+for name, method in part do
+Window[name] = method
+end
+end
+function Window.new(library, options, access)
+options = Switches.normalize(options)
+local self = setmetatable({}, Window)
+self.library, self.options = library, options
+self.scope = library.scope:child()
+self.folder = Env.safeName(options.Folder or options.Title) or "Default"
+self.config = Config.new(self.folder, Config.gameKey(options.Configs))
+self.Errors, self.ErrorsChanged = {}, Signal.new()
+self.builder = Builder.new(self)
+self.showErrors = options.ShowErrors ~= false
+self.preferencesPath = `Halcyon/{self.folder}/settings.json`
+self.Flags, self.tabs, self.keybinds, self.gated = {}, {}, {}, {}
+self.subPages = {}
+self.SectionPopped = Signal.new()
+self.UpdateAvailable = Signal.new()
+self.OnUnload, self.KeybindsChanged, self.TabChanged, self.Tick = Signal.new(), Signal.new(), Signal.new(), Signal.new()
+self.ConfigChanged = Signal.new()
+self.query = ""
+self.Visible = true
+self.Title, self.Subtitle, self.Icon = options.Title or "Halcyon", options.Subtitle, options.Icon
+self.styles = Styles.defaults(options)
+self.header = Styles.pick("Header", nil, self)
+self.topbarHeight = self.header.height or 48
+self.sectionStyle = options.SectionStyle
+self.sliderTooltips = options.SliderTooltips ~= false
+self.sliderTooltipStyle = options.SliderTooltipStyle or "Rounded"
+self.toggleOutline = options.ToggleOutline ~= false
+self.toggleOutlineColor = options.ToggleOutlineColor
+self.lockShimmer = options.LockShimmer ~= false
+self.buttonEffect = options.ButtonEffect or "Sweep"
+if not access and type(options.Tiers) == "table" then
+local rank = table.find(options.Tiers, options.Tier) or 1
+access = {
+Tiers = table.clone(options.Tiers),
+Tier = options.Tiers[rank],
+Rank = rank,
+PaidRank = table.find(options.Tiers, options.PaidTier or "Paid"),
+}
+elseif not access then
+access = { Tiers = {}, Tier = "Keyless", Rank = 0, Keyless = true }
+end
+self.access = access
+self.lockText = options.LockText or Strings.get("Requires {tier}")
+self.paidLockText = options.PaidLockText or Strings.get("Paid only")
+self.lockHint = options.LockHint
+self.paidLockHint = options.PaidLockHint or Strings.get("Unlock with a paid key")
+self.lockedSections = {}
+local saved = if options.SavePreferences == false then {} else Window.readSaved(self.preferencesPath)
+self.languagePicked = if type(saved.language) == "string" then saved.language else nil
+self.popOutState = if type(saved.popOuts) == "table" then saved.popOuts else {}
+self.personal, self.customThemes = {}, {}
+Personalise.loadThemes(self, saved.themes)
+Personalise.restore(self, saved.personal, true)
+local function style(name)
+return if LANES[name] or STRIPS[name] then name else nil
+end
+self.tabStyle = style(saved.tabStyle) or style(self.styles.Navigation) or "Sidebar"
+self.scale = math.clamp(tonumber(saved.scale) or tonumber(options.Scale) or 1, 0.75, 1.25)
+self.toggleKey = Keybind.keyFromName(saved.toggleKey) or options.ToggleKey or Enum.KeyCode.RightShift
+self.minimizeStyle = if MINIMIZE[saved.minimizeStyle] then saved.minimizeStyle elseif MINIMIZE[self.styles.Minimize] then self.styles.Minimize else "Topbar"
+self.collapsedGroups = {}
+for _, name in if type(saved.collapsedGroups) == "table" then saved.collapsedGroups else options.CollapsedGroups or {} do
+if type(name) == "string" then
+self.collapsedGroups[name] = true
+end
+end
+self.profile = Profile.settings(options.Profile)
+if type(saved.anonymous) == "boolean" then
+self.profile.Anonymous = saved.anonymous
+end
+self.updateSeen = if type(saved.updateSeen) == "string" then saved.updateSeen else nil
+self.changelogSeen = if type(saved.changelog) == "string" then saved.changelog else nil
+self.seenSpotlights = {}
+for _, id in if type(saved.seen) == "table" then saved.seen else {} do
+if type(id) == "string" then
+self.seenSpotlights[id] = true
+end
+end
+if saved.motion == "reduced" or saved.reducedMotion == true then
+Motion.setPlayerChoice(true)
+elseif saved.motion == "full" then
+Motion.setPlayerChoice(false)
+else
+Motion.setPlayerChoice(nil)
+end
+if type(options.Theme) == "table" then
+local added, message = Theme.add(options.Theme)
+if added then
+Theme.set(options.Theme.Name)
+else
+warn("[Halcyon] " .. message)
+end
+elseif options.Theme then
+Theme.set(options.Theme)
+end
+if type(saved.theme) == "string" then
+Theme.set(saved.theme)
+end
+local size = options.Size
+self.size = if typeof(size) == "Vector2" then size elseif typeof(size) == "UDim2" then Vector2.new(size.X.Offset, size.Y.Offset) else DEFAULT_SIZE
+local function point(value)
+return if type(value) == "table" and type(value.x) == "number" and type(value.y) == "number" then Vector2.new(value.x, value.y) else nil
+end
+self.size = point(saved.size) or self.size
+self.placed = point(saved.position)
+library.scale = self.scale
+Hairline.setScale(self.scale)
+self.gui = Create.new("ScreenGui", { Name = "Halcyon", DisplayOrder = library.displayOrder, Parent = Mount.parent() })
+self.scope:add(self.gui)
+Translate.watch(self.gui)
+self.root = Create.centred(Create.new("Frame", {
+Name = "Window",
+Active = true,
+ClipsDescendants = true,
+Theme = { BackgroundColor3 = "background" },
+Parent = self.gui,
+}))
+Create.corner(12, self.root)
+Create.stroke("stroke", self.root)
+self.uiScale = Create.new("UIScale", { Scale = self.scale, Parent = self.root })
+Create.new("UISizeConstraint", { MinSize = Vector2.new(240, 48), MaxSize = Vector2.new(1600, 1000), Parent = self.root })
+if options.Shadow ~= false then
+self:buildShadow()
+end
+self:buildSurface()
+self:buildTopbar()
+self.body = Create.new("Frame", {
+Name = "Body",
+Position = UDim2.fromOffset(0, self.topbarHeight),
+Size = UDim2.new(1, 0, 1, -self.topbarHeight),
+ClipsDescendants = true,
+Parent = self.root,
+})
+self.pages = Create.new("Frame", { Name = "Pages", Parent = self.body })
+self.empty = Create.centred(Create.new("TextLabel", {
+Name = "Empty",
+Text = "",
+Size = UDim2.new(1, -32, 0, 40),
+TextWrapped = true,
+TextXAlignment = Enum.TextXAlignment.Center,
+Visible = false,
+Theme = { TextColor3 = "textMuted" },
+Parent = self.pages,
+}))
+self.openButton = Create.new("TextButton", {
+Name = "Open",
+Text = "",
+Size = UDim2.fromOffset(48, 48),
+AnchorPoint = Vector2.new(0.5, 0),
+Position = UDim2.new(0.5, 0, 0, 10),
+Visible = false,
+Theme = { BackgroundColor3 = "surface" },
+Parent = self.gui,
+})
+Create.corner(-1, self.openButton)
+Create.stroke("stroke", self.openButton)
+Create.centred(Create.icon(self.Icon or "menu", 22, "accent", self.openButton))
+Drag.move(self.scope, self.openButton, self.openButton, {
+onTap = function()
+self:restore()
+end,
+})
+self.pill = Create.new("TextButton", {
+Name = "Pill",
+Text = "",
+Size = UDim2.fromOffset(0, 44),
+AutomaticSize = Enum.AutomaticSize.X,
+AnchorPoint = Vector2.new(0.5, 0),
+Position = UDim2.new(0.5, 0, 0, 10),
+Visible = false,
+Theme = { BackgroundColor3 = "surface" },
+Parent = self.gui,
+})
+Create.corner(-1, self.pill)
+Create.stroke("stroke", self.pill)
+Create.padding(self.pill, 16, 0)
+Create.list(self.pill, "Horizontal", 8)
+Create.icon(self.Icon or "menu", 16, "accent", self.pill)
+self.pillLabel = Create.new("TextLabel", {
+Name = "Title",
+Size = UDim2.fromScale(0, 1),
+AutomaticSize = Enum.AutomaticSize.X,
+Text = self.Title,
+TextSize = 13,
+Weight = "bold",
+LayoutOrder = 1,
+Theme = { TextColor3 = "text" },
+Parent = self.pill,
+})
+Create.icon("maximize-2", 14, "textMuted", self.pill).LayoutOrder = 2
+Drag.move(self.scope, self.pill, self.pill, {
+onTap = function()
+self:restore()
+end,
+})
+if not library.touch and options.Resizable ~= false then
+self:buildGrip()
+end
+self.scope:connect(UserInputService.InputBegan, function(input, processed)
+if not processed and not library.listeningForKey and self.toggleKey and input.KeyCode == self.toggleKey then
+self:menuKey()
+end
+end)
+self.scope:connect(self.gui:GetPropertyChangedSignal("AbsoluteSize"), function()
+self:layout()
+end)
+self.scope:add(Theme.Changed:Connect(function()
+self:savePreferences()
+end))
+if options.CommandPalette then
+self.paletteBound = true
+CommandPalette.bind(self)
+end
+Personalise.restore(self, saved.personal, false)
+local updates = Schema.settings(options.UpdateLog)
+if updates then
+self.pendingUpdates = {}
+task.defer(function()
+if self.scope.cleaned then
+return
+end
+local log = UpdateLog.build(self, updates)
+for _, update in self.pendingUpdates do
+log.add(update)
+end
+self.pendingUpdates = nil
+end)
+end
+if options.FocusRing ~= false then
+self:buildFocusRing()
+end
+Switches.build(self)
+if options.TabReorder then
+TabOrder.setup(self, saved.tabOrder)
+end
+Services.watchUpdates(self, options.UpdateCheck)
+self:layout()
+if options.Favourites then
+Favourites.setup(self, saved.favourites)
+end
+self:pop(true)
+return self
+end
+function Window:Set(name, value)
+return Switches.set(self, name, value)
+end
+function Window:Get(name)
+return Switches.get(self, name)
+end
+function Window:SetPersonal(key, value)
+return Personalise.set(self, key, value)
+end
+function Window:PersonaliseSection(tab, options)
+return Translate.quietly(Personalise.section, self, tab, options)
+end
+function Window:ThemeBuilder(tab, options)
+return Translate.quietly(Personalise.builder, self, tab, options)
+end
+function Window:Loading(options)
+return Panels.loading(self, options)
+end
+function Window:Changelog(options)
+return Panels.changelog(self, options)
+end
+function Window:Home(options)
+if self.home then
+return self.home.tab
+end
+options = options or {}
+Schema.check("Home", options, Schema.home)
+return Home.build(self, options)
+end
+function Window:About(tab, options)
+return Panels.about(self, tab, options)
+end
+function Window:SettingsTab(options)
+return Translate.quietly(SettingsTab.build, self, options)
+end
+function Window:ConfigSection(target, options)
+return Translate.quietly(ConfigSection.build, self, target, options)
+end
+function Window:Sheet(options)
+return Sheet.new(self, options)
+end
+function Window:QuickBar(options)
+return QuickBar.new(self, options)
+end
+function Window:Watermark(options)
+return Hud.watermark(self, options)
+end
+function Window:KeybindList(options)
+return Hud.keybindList(self, options)
+end
+function Window:SetAccent(color)
+Theme.setAccent(color)
+end
+function Window:AddUpdate(update)
+if self.updateLog then
+self.updateLog.add(update)
+elseif self.pendingUpdates then
+table.insert(self.pendingUpdates, update)
+else
+warn("[Halcyon] AddUpdate needs UpdateLog = true on CreateWindow.")
+end
+end
+function Window:Lock(options)
+return Panels.lock(self, options)
+end
+function Window:Unlock()
+return Panels.unlock(self)
+end
+function Window:OpenPalette()
+return CommandPalette.open(self)
 end
 function Window:SetEnabled(enabled)
 self.disabledAll = enabled == false
@@ -23589,42 +24559,6 @@ entry.handle:SetBlocked(Registry.blocked(self, entry.section))
 end
 end
 end
-end
-function Window:buildGrip()
-local grip = Create.new("TextButton", {
-Name = "Resize",
-Text = "",
-Size = UDim2.fromOffset(18, 18),
-AnchorPoint = Vector2.new(1, 1),
-Position = UDim2.new(1, -2, 1, -2),
-ZIndex = 10,
-Parent = self.root,
-})
-self.grip = grip
-for _, offset in { Vector2.new(12, 12), Vector2.new(7, 12), Vector2.new(12, 7) } do
-Create.new("Frame", {
-Size = UDim2.fromOffset(2, 2),
-Position = UDim2.fromOffset(offset.X, offset.Y),
-Theme = { BackgroundColor3 = "textMuted" },
-Parent = grip,
-})
-end
-Resize.grip(self.scope, grip, function()
-if self.minimized then
-return nil
-end
-local root, scale = self.root, self.scale
-local shown = Vector2.new(root.Size.X.Offset, root.Size.Y.Offset)
-local corner = Vector2.new(root.Position.X.Offset, root.Position.Y.Offset) - shown * scale / 2
-self.placed = Vector2.new(math.round(corner.X), math.round(corner.Y))
-local room = self.gui.AbsoluteSize - self.placed - Vector2.new(8, 8)
-return { size = shown, scale = scale, min = MIN_SIZE, max = room / scale }
-end, function(size)
-self.size = size
-self:layout()
-end, function()
-self:savePreferences()
-end)
 end
 function Window:layout()
 local view, scale = self.gui.AbsoluteSize, self.scale
@@ -23666,255 +24600,6 @@ math.round(math.clamp(corner.Y, 0, math.max(view.Y - shown.Y, 0)))
 )
 self.root.Position = UDim2.fromOffset(corner.X + shown.X / 2, corner.Y + shown.Y / 2)
 end
-function Window:fitTopbarSearch()
-local search, box = self.topbarSearch, self.topbarBox
-local folded = self.narrowTopbar and not box:IsFocused() and box.Text == ""
-search.Size = UDim2.fromOffset(if folded then 34 elseif self.narrowTopbar then 150 else 170, 30)
-box.Position = UDim2.fromOffset(if folded then 0 else 32, 0)
-box.Size = if folded then UDim2.fromScale(1, 1) else UDim2.new(1, -38, 1, 0)
-box.PlaceholderText = if folded then "" else Strings.get("Search")
-end
-function Window:lane(style)
-if style == "Sidebar" and tonumber(self.options.SidebarWidth) then
-return math.clamp(math.floor(self.options.SidebarWidth), 150, 280)
-end
-return LANES[style]
-end
-function Window:fitStrip(list, scope)
-local layout = list:FindFirstChildOfClass("UIListLayout")
-local folded, full = false, 0
-local function reveal()
-local open = self.selected and self.selected.button
-if not open or list.AbsoluteSize.X <= 0 then
-return
-end
-local left = open.AbsolutePosition.X - list.AbsolutePosition.X + list.CanvasPosition.X
-local right = left + open.AbsoluteSize.X
-if right > list.CanvasPosition.X + list.AbsoluteSize.X then
-list.CanvasPosition = Vector2.new(right - list.AbsoluteSize.X + 8, 0)
-elseif left < list.CanvasPosition.X then
-list.CanvasPosition = Vector2.new(math.max(left - 8, 0), 0)
-end
-end
-local function apply()
-for _, tab in self.tabs do
-if tab.button and tab.Icon then
-tab.buttonLabel.Visible = not folded or tab == self.selected
-end
-end
-task.defer(function()
-if not scope.cleaned then
-reveal()
-end
-end)
-end
-local function measure()
-if list.AbsoluteSize.X <= 0 then
-return
-end
-if not folded then
-full = layout.AbsoluteContentSize.X + 16
-end
-local needed = full > list.AbsoluteSize.X
-if needed ~= folded then
-folded = needed
-apply()
-end
-end
-scope:connect(list:GetPropertyChangedSignal("AbsoluteSize"), measure)
-scope:connect(layout:GetPropertyChangedSignal("AbsoluteContentSize"), measure)
-scope:connect(self.TabChanged, apply)
-measure()
-end
-function Window:buildNav()
-if self.navScope then
-self.scope:release(self.navScope)
-end
-Popup.close(self.library)
-local scope = self.scope:child()
-self.navScope = scope
-local style = self.activeStyle
-local lane, strip = self:lane(style), STRIPS[style]
-local sidebarHeader = self.header.sidebar == true and style == "Sidebar"
-Header.apply(self, sidebarHeader)
-local top = if sidebarHeader then Header.STRIP else 0
-local host = Create.new("Frame", { Name = "Navigation", Parent = self.body })
-scope:add(host)
-self.navHost = host
-local seam = Hairline.new(if lane then "Y" else "X", "stroke", { ZIndex = 2, Parent = host })
-local list
-if lane then
-host.Size = UDim2.new(0, lane, 1, 0)
-seam.AnchorPoint = Vector2.new(1, 0)
-seam.Position = UDim2.fromScale(1, 0)
-self.pages.Position = UDim2.fromOffset(lane, top)
-self.pages.Size = UDim2.new(1, -lane, 1, -top)
-local column = Create.new("Frame", { Name = "Column", Size = UDim2.new(1, -1, 1, 0), Parent = host })
-Create.list(column, "Vertical", 0)
-if sidebarHeader then
-Header.sidebarTop(self, scope, column)
-end
-list = Create.new("ScrollingFrame", { Name = "Tabs", Size = UDim2.fromScale(1, 0), ScrollBarThickness = 0, Parent = column }, {
-Create.new("UIFlexItem", { FlexMode = Enum.UIFlexMode.Fill }),
-})
-Create.padding(list, 8)
-Create.list(list, "Vertical", 2)
-if self.profile.Enabled then
-Hairline.new("X", "stroke", { LayoutOrder = 1, Parent = column })
-local footer = Create.new("Frame", {
-Name = "Footer",
-Size = UDim2.new(1, 0, 0, 0),
-AutomaticSize = Enum.AutomaticSize.Y,
-LayoutOrder = 2,
-Parent = column,
-})
-Create.list(footer, "Vertical", 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-if style == "Sidebar" then
-Profile.card(self, scope, footer)
-else
-Profile.chip(self, scope, footer)
-end
-end
-else
-host.Size = UDim2.new(1, 0, 0, strip)
-list = Create.new("ScrollingFrame", {
-Name = "Tabs",
-Size = UDim2.new(1, 0, 1, -1),
-ScrollBarThickness = 0,
-ScrollingDirection = Enum.ScrollingDirection.X,
-AutomaticCanvasSize = Enum.AutomaticSize.X,
-Parent = host,
-})
-if style == "Top" then
-seam.AnchorPoint = Vector2.new(0, 1)
-seam.Position = UDim2.fromScale(0, 1)
-self.pages.Position = UDim2.fromOffset(0, strip)
-Create.padding(list, 8, 0)
-Create.list(list, "Horizontal", 4)
-else
-host.AnchorPoint = Vector2.new(0, 1)
-host.Position = UDim2.fromScale(0, 1)
-list.Position = UDim2.fromOffset(0, 1)
-self.pages.Position = UDim2.fromOffset(0, 0)
-Create.padding(list, 6, 4)
-Create.list(list, "Horizontal", 2, { HorizontalFlex = Enum.UIFlexAlignment.Fill })
-end
-self.pages.Size = UDim2.new(1, 0, 1, -strip)
-end
-local order, group = 0, nil
-for _, tab in self:navOrder() do
-if tab.Hidden then
-tab.button = nil
-continue
-end
-local heading = self:navGroup(tab)
-if style == "Sidebar" and heading and heading ~= group and heading ~= PINNED then
-order += 1
-self:buildGroupHeading(list, scope, heading, order)
-end
-group = heading
-order += 1
-tab:buildButton(style, list, scope, order)
-if style == "Sidebar" and heading and self.collapsedGroups[heading] then
-tab.button.Visible = false
-end
-if self.tabOrder then
-TabOrder.attach(self, tab, scope, self:lane(style) ~= nil)
-end
-end
-if style == "Top" then
-self:fitStrip(list, scope)
-end
-self.chipHolder:ClearAllChildren()
-Create.list(self.chipHolder, "Horizontal", 0)
-if self.profile.Enabled and not lane then
-Profile.chip(self, scope, self.chipHolder)
-end
-self:paintTabs()
-end
-function Window:buildGroupHeading(parent, scope, name, order)
-local collapsible = self.options.CollapsibleGroups ~= false
-local heading = Create.new(if collapsible then "TextButton" else "Frame", {
-Name = "Group",
-Size = UDim2.new(1, 0, 0, if collapsible and self.library.touch then 40 else 28),
-LayoutOrder = order,
-Parent = parent,
-})
-local label = Create.new("TextLabel", {
-Name = "Title",
-Position = UDim2.fromOffset(10, 0),
-Size = UDim2.new(1, -34, 1, 0),
-Text = name,
-TextSize = 12,
-Weight = "medium",
-TextTruncate = Enum.TextTruncate.AtEnd,
-Theme = { TextColor3 = "textMuted" },
-Parent = heading,
-})
-if not collapsible then
-return
-end
-local arrow = Create.icon("chevron-down", 14, "textMuted", heading)
-arrow.AnchorPoint = Vector2.new(1, 0.5)
-arrow.Position = UDim2.new(1, -10, 0.5, 0)
-arrow.Rotation = if self.collapsedGroups[name] then -90 else 0
-scope:connect(heading.MouseEnter, function()
-Theme.bind(label, "TextColor3", "text")
-Theme.bind(arrow, "ImageColor3", "text")
-end)
-scope:connect(heading.MouseLeave, function()
-Theme.bind(label, "TextColor3", "textMuted")
-Theme.bind(arrow, "ImageColor3", "textMuted")
-end)
-scope:connect(heading.Activated, function()
-self:SetGroupCollapsed(name, not self.collapsedGroups[name])
-end)
-end
-function Window:SetGroupCollapsed(name, collapsed)
-self.collapsedGroups[name] = if collapsed then true else nil
-self:buildNav()
-self:savePreferences()
-end
-function Window:navGroup(tab)
-if TabOrder.isPinned(self, tab) then
-return PINNED
-end
-return tab.Group
-end
-function Window:navOrder()
-local rank, made = {}, {}
-for index, tab in self.tabs do
-local placed = TabOrder.position(self, tab)
-made[tab] = if placed then placed else 1000 + index
-local key = self:navGroup(tab) or ""
-if rank[key] == nil and not tab.trailing then
-rank[key] = if TabOrder.isPinned(self, tab) then -1 else index
-end
-end
-local ordered = table.clone(self.tabs)
-table.sort(ordered, function(a, b)
-local first, second = rank[self:navGroup(a) or ""] or math.huge, rank[self:navGroup(b) or ""] or math.huge
-if first ~= second then
-return first < second
-end
-if (a.trailing == true) ~= (b.trailing == true) then
-return b.trailing == true
-end
-return made[a] < made[b]
-end)
-return ordered
-end
-function Window:paintTabs()
-local open = self.selected
-local root = open and (open.rootTab or open)
-local found = {}
-for _, page in self.subPages do
-found[page.rootTab] = (found[page.rootTab] or 0) + page.matches
-end
-for _, tab in self.tabs do
-tab:paint(tab == root, self.query ~= "" and tab.matches + (found[tab] or 0) == 0)
-end
-end
 function Window:Tab(options)
 if type(options) == "string" then
 options = { Title = options }
@@ -23939,20 +24624,6 @@ self.builder:add(tab, options.Build)
 end
 return tab
 end
-function Window:tabShownChanged(tab)
-self:buildNav()
-if tab.Hidden and self.selected == tab then
-for _, other in self.tabs do
-if not other.Hidden then
-self:SelectTab(other)
-break
-end
-end
-elseif not tab.Hidden and (not self.selected or self.selected.Hidden) then
-self:SelectTab(tab)
-end
-self:applySearch()
-end
 function Window:SelectTab(tab)
 if self.selected == tab or tab.Hidden then
 return
@@ -23973,79 +24644,6 @@ end
 self:paintTabs()
 self.TabChanged:Fire(tab)
 self.builder:open(tab)
-end
-function Window:applySearch(query)
-if query ~= nil then
-self.query = string.lower(string.match(query, "^%s*(.-)%s*$"))
-end
-local first
-for _, tab in self.tabs do
-if tab:filter(self.query) > 0 and not first and not tab.Hidden then
-first = tab
-end
-end
-for _, page in self.subPages do
-if page:filter(self.query) > 0 and not first and not page.rootTab.Hidden then
-first = page
-end
-end
-if self.query ~= "" and first and self.selected and self.selected.matches == 0 then
-self:SelectTab(first)
-end
-self.empty.Visible = self.query ~= "" and first == nil
-self:updateMatchCounter()
-self.empty.Text = Strings.get('Nothing matches "{query}".', { query = self.query })
-if self.selected then
-self.selected.page.Visible = not self.empty.Visible
-end
-self:paintTabs()
-end
-function Window:Search(query)
-self.searchBox.Text = query or ""
-end
-function Window:searchMatches()
-local matches = {}
-local function collect(tab)
-for _, entry in tab.entries do
-if entry.handle.searchMatched then
-table.insert(matches, { tab = tab, handle = entry.handle })
-end
-end
-end
-for _, tab in self:navOrder() do
-if not tab.Hidden then
-collect(tab)
-for _, page in self.subPages do
-if page.rootTab == tab then
-collect(page)
-end
-end
-end
-end
-return matches
-end
-function Window:JumpToMatch(step)
-local matches = self:searchMatches()
-if #matches == 0 then
-return nil
-end
-local index = self.matchIndex
-index = if index then (index - 1 + (step or 1)) % #matches + 1 else (if (step or 1) < 0 then #matches else 1)
-self.matchIndex = index
-local found = matches[index]
-self:SelectTab(found.tab)
-SearchFocus.reveal(self, found.tab, found.handle)
-self:updateMatchCounter(#matches)
-return found.handle
-end
-function Window:updateMatchCounter(total)
-local counter = self.searchCounter
-if not counter then
-return
-end
-total = total or #self:searchMatches()
-counter.Visible = self.query ~= "" and total > 0
-counter.Text = if self.matchIndex then Strings.get("{index} of {total}", { index = self.matchIndex, total = total }) else tostring(total)
 end
 function Window:checkFlag(flag)
 if flag == nil then
@@ -24071,315 +24669,6 @@ self.config.flags[flag] = nil
 end
 end)
 end
-function Window:HasTier(name)
-local access = self.access
-if name == nil then
-return true
-end
-local rank = table.find(access.Tiers, name)
-if not rank then
-if not access.Keyless then
-warn(`[Halcyon] Tier "{name}" is not one of this window's tiers, so what it gates stays locked.`)
-end
-return false
-end
-return access.Rank >= rank
-end
-function Window:IsPaid()
-local access = self.access
-return access.PaidRank ~= nil and access.Rank >= access.PaidRank
-end
-function Window:allows(requirement)
-if requirement == true then
-return self:IsPaid()
-end
-return self:HasTier(requirement)
-end
-function Window:applyGate(handle, requirement)
-if handle.MissingText then
-handle:Lock(handle.MissingText, "wrench")
-return
-end
-if self:allows(requirement) then
-handle:Unlock()
-return
-end
-local wording = self:lockWording(requirement, handle.LockText, handle.LockHint)
-handle:Lock(wording, if requirement == true then "crown" else "lock", handle.QuietLock)
-end
-function Window:lockWording(requirement, ownText, ownHint)
-local paid = requirement == true
-local wording = ownText
-if not wording and paid then
-wording = self.paidLockText
-elseif not wording then
-wording = string.gsub(self.lockText, "{tier}", function()
-return requirement
-end)
-end
-return wording, ownHint or (if paid then self.paidLockHint else self.lockHint)
-end
-function Window:gate(handle, requirement)
-self.gated[handle] = requirement
-handle.scope:add(function()
-self.gated[handle] = nil
-end)
-if not self:allows(requirement) then
-self:applyGate(handle, requirement)
-end
-end
-function Window:applyGates()
-for handle, requirement in self.gated do
-self:applyGate(handle, requirement)
-end
-for _, section in self.lockedSections do
-section:refreshLock()
-end
-end
-function Window:GetTier()
-return self.access.Tier
-end
-function Window:GetKeyExpiry()
-local expires = self.access.ExpiresAt
-return if expires then math.max(expires - os.time(), 0) else nil
-end
-function Window:SetTier(name)
-local access = self.access
-local rank = table.find(access.Tiers, name)
-if not rank then
-return false
-end
-access.Tier, access.Rank = name, rank
-self:applyGates()
-self:buildNav()
-return true
-end
-function Window:SetLockText(text, paidText)
-self.lockText = text or self.lockText
-self.paidLockText = paidText or self.paidLockText
-self:applyGates()
-end
-function Window:SetLockHint(hint, paidHint)
-if hint ~= nil then
-self.lockHint = hint
-end
-if paidHint ~= nil then
-self.paidLockHint = paidHint
-end
-self:applyGates()
-end
-function Window:refreshVisibility()
-for _, hook in self.visibilityHooks or {} do
-task.defer(hook)
-end
-local mode = self:minimizeMode()
-local docked = self.minimized and mode ~= "Topbar"
-self.root.Visible = self.Visible and not docked
-self.pill.Visible = self.Visible and docked and mode == "Pill"
-self.openButton.Visible = (self.Visible and docked and mode == "Chip")
-or (not self.Visible and (self.library.touch or self.options.OpenButton == true))
-end
-function Window:restore()
-if self.Visible then
-self:Minimize(false)
-else
-self:Show()
-end
-end
-function Window:Show()
-local hidden = not self.root.Visible
-self.Visible = true
-self:refreshVisibility()
-if hidden then
-self:pop()
-end
-end
-function Window:Hide()
-Popup.close(self.library)
-self.Visible = false
-self:unpop(function()
-if not self.Visible then
-self:refreshVisibility()
-end
-end)
-if not self.openButton.Visible and not self.hinted and self.toggleKey then
-self.hinted = true
-self:Notify({ Title = Strings.get("Menu hidden"), Content = Strings.get("Press {key} to open it again.", { key = self.toggleKey.Name }) })
-end
-end
-function Window:Toggle()
-if self.Visible then
-self:Hide()
-else
-self:Show()
-end
-end
-function Window:menuKey()
-local folds = self:minimizeMode() ~= "Topbar" and self.options.Minimizable ~= false
-if not folds or not self.Visible then
-self:Toggle()
-else
-self:Minimize(not self.minimized)
-end
-end
-function Window:Minimize(minimized)
-self.minimized = minimized == true
-if self.minimizeGlyph then
-Icons.apply(self.minimizeGlyph, if self.minimized then "maximize-2" else "minus")
-end
-Popup.close(self.library)
-self:layout()
-self:refreshVisibility()
-Switches.applyBlur(self)
-end
-function Window:SetMinimizeStyle(name)
-if not MINIMIZE[name] then
-return false
-end
-self.minimizeStyle = name
-self:layout()
-self:refreshVisibility()
-self:savePreferences()
-return true
-end
-function Window:SetTabStyle(name)
-if not (LANES[name] or STRIPS[name]) then
-return false
-end
-self.tabStyle = name
-self:layout()
-self:savePreferences()
-return true
-end
-function Window:SetScale(scale)
-self.scale = math.clamp(tonumber(scale) or 1, 0.75, 1.25)
-self.library.scale = self.scale
-self.uiScale.Scale = self.scale
-Hairline.setScale(self.scale)
-Popup.close(self.library)
-self:layout()
-self:savePreferences()
-end
-function Window:SetToggleKey(key)
-self.toggleKey = if typeof(key) == "EnumItem" then key else nil
-self:savePreferences()
-end
-function Window:SetAnonymous(anonymous)
-self.profile.Anonymous = anonymous == true
-self:buildNav()
-if self.home then
-self.home.redraw()
-end
-self:savePreferences()
-end
-function Window:SetProfile(settings)
-for key, value in settings do
-self.profile[key] = value
-end
-self:buildNav()
-if self.home then
-self.home.redraw()
-end
-end
-function Window:SetSliderTooltips(enabled, style)
-self.sliderTooltips = enabled == true
-if style then
-self.sliderTooltipStyle = style
-self.styles.SliderTooltip = style
-end
-end
-function Window:SetToggleOutline(enabled, color)
-self.toggleOutline = enabled == true
-if color ~= nil then
-self.toggleOutlineColor = if typeof(color) == "Color3" then color else nil
-end
-end
-function Window:SetReducedMotion(reduced)
-Motion.setPlayerChoice(reduced == true)
-self:savePreferences()
-end
-function Window:SetTitle(title)
-self.Title = title
-for _, label in { self.topbarTitle, self.titleLabel, self.pillLabel } do
-label.Text = title
-end
-end
-function Window:SetVersion(version)
-local text = if version == nil then "" else tostring(version)
-self.options.Version = if text == "" then nil else text
-self.versionTag.Text = text
-self.versionTag.Visible = text ~= "" and self.options.ShowVersion ~= false
-end
-function Window:SetVersionVisible(visible)
-self.options.ShowVersion = visible == true
-self.versionTag.Visible = visible == true and self.options.Version ~= nil
-end
-function Window:SetSubtitle(subtitle)
-self.Subtitle = subtitle
-local shown = subtitle ~= nil and subtitle ~= ""
-for _, label in { self.topbarSubtitle, self.subtitleLabel } do
-label.Text = subtitle or ""
-label.Visible = shown and not (label == self.topbarSubtitle and self.header.wordmark)
-end
-end
-function Window:writePreferences()
-self.preferencesQueued = false
-local collapsed = {}
-for name in self.collapsedGroups do
-table.insert(collapsed, name)
-end
-table.sort(collapsed)
-local seen = {}
-for id in self.seenSpotlights do
-table.insert(seen, id)
-end
-table.sort(seen)
-local themes = {}
-for _, plain in self.customThemes do
-table.insert(themes, plain)
-end
-local encoded, text = Env.encode({
-seen = seen,
-changelog = self.changelogSeen,
-updateSeen = self.updateSeen,
-personal = self.personal,
-themes = themes,
-version = PREFERENCES_VERSION,
-collapsedGroups = collapsed,
-minimizeStyle = self.minimizeStyle,
-size = { x = self.size.X, y = self.size.Y },
-position = if self.placed then { x = self.placed.X, y = self.placed.Y } else nil,
-theme = Theme.current.Name,
-tabStyle = self.tabStyle,
-scale = self.scale,
-motion = if Motion.playerChoice() == nil then nil elseif Motion.playerChoice() then "reduced" else "full",
-anonymous = self.profile.Anonymous,
-toggleKey = if self.toggleKey then self.toggleKey.Name else "",
-language = self.languagePicked,
-favourites = Favourites.saved(self),
-tabOrder = TabOrder.saved(self),
-popOuts = if next(self.popOutState) then self.popOutState else nil,
-})
-local wrote, message = false, Strings.get("The settings could not be encoded.")
-if encoded then
-wrote, message = Env.write(self.preferencesPath, text)
-end
-if not wrote and not self.preferencesWarned then
-self.preferencesWarned = true
-self:Notify({ Title = Strings.get("Settings not saved"), Content = message, Kind = "warning" })
-end
-end
-function Window:savePreferences()
-if self.options.SavePreferences == false or not Env.canSave or self.preferencesQueued then
-return
-end
-self.preferencesQueued = true
-task.delay(0.5, function()
-if not self.scope.cleaned and self.preferencesQueued then
-self:writePreferences()
-end
-end)
-end
 function Window:everySecond(scope, callback)
 scope:add(self.Tick:Connect(callback))
 if not self.ticker then
@@ -24400,21 +24689,6 @@ end
 function Window:Dialog(options)
 return Dialog.open(self.library, options)
 end
-local function announce(window, action, name, ok, message)
-if ok then
-window.ConfigChanged:Fire(action, Env.safeName(name))
-end
-return ok, message
-end
-function Window:SaveConfig(name)
-self.builder:finish()
-return announce(self, "save", name, self.config:save(name))
-end
-function Window:LoadConfig(name)
-self.builder:finish()
-self:keepForUndo()
-return announce(self, "load", name, self.config:load(name))
-end
 function Window:SetLanguage(code)
 local chosen = Strings.setLanguage(code)
 self.languagePicked = chosen
@@ -24423,79 +24697,6 @@ if self.options.SavePreferences ~= false and Env.canSave then
 self:writePreferences()
 end
 return chosen
-end
-function Window:GetValues()
-self.builder:finish()
-local values = {}
-for flag, handle in self.Flags do
-if handle.Get then
-values[flag] = handle:Get()
-end
-end
-return values
-end
-function Window:SetValues(values, silent)
-self.builder:finish()
-self:keepForUndo()
-local count = 0
-for flag, value in values do
-local handle = self.Flags[flag]
-if handle and handle.Set then
-if silent and handle.SetSilent then
-handle:SetSilent(value)
-else
-handle:Set(value)
-end
-count += 1
-end
-end
-return count
-end
-function Window:ResetValues()
-self.builder:finish()
-self:keepForUndo()
-for _, handle in self.Flags do
-if handle.Reset then
-handle:Reset()
-end
-end
-end
-function Window:keepForUndo()
-self.undoValues = self.config:collect()
-end
-function Window:Undo()
-self.builder:finish()
-local values = self.undoValues
-if not values then
-return false, Strings.get("Nothing to undo.")
-end
-self.undoValues = nil
-local count = self.config:apply(values)
-return true, Strings.get("Restored {count} settings.", { count = count })
-end
-local SHARE_PREFIX = "Halcyon1:"
-function Window:ExportConfig()
-self.builder:finish()
-local ok, text = Env.encode({ folder = self.folder, flags = self.config:collect() })
-return if ok then SHARE_PREFIX .. text else nil
-end
-function Window:ImportConfig(code)
-self.builder:finish()
-if type(code) ~= "string" then
-return false, Strings.get("Paste a share code first.")
-end
-code = string.match(code, "^%s*(.-)%s*$")
-if string.sub(code, 1, #SHARE_PREFIX) ~= SHARE_PREFIX then
-return false, Strings.get("That isn't a Halcyon share code.")
-end
-local ok, decoded = Env.decode(string.sub(code, #SHARE_PREFIX + 1))
-if not ok or type(decoded) ~= "table" or type(decoded.flags) ~= "table" then
-return false, Strings.get("The share code is incomplete. Copy it again.")
-end
-self:keepForUndo()
-local count = self.config:apply(decoded.flags)
-self.ConfigChanged:Fire("import", nil)
-return true, Strings.get("Imported {count} settings.", { count = count })
 end
 local ERROR_HISTORY = 50
 function Window:recordError(title, message, trace)
@@ -24519,84 +24720,8 @@ function Window:ClearErrors()
 table.clear(self.Errors)
 self.ErrorsChanged:Fire(nil)
 end
-function Window:DeleteConfig(name)
-return announce(self, "delete", name, self.config:delete(name))
-end
-function Window:ConfigExists(name)
-return self.config:exists(name)
-end
 function Window:Require(names)
 return Env.missing(names)
-end
-function Window:ListConfigs()
-return self.config:list()
-end
-function Window:SetAutoload(name)
-return announce(self, "autoload", name, self.config:setAutoload(name))
-end
-function Window:GetAutoload()
-return self.config:getAutoload()
-end
-function Window:LoadAutoload()
-local name = self.config:getAutoload()
-if not name then
-return false, Strings.get("No autoload config is set.")
-end
-if self.builder:busy() then
-self.builder:whenDone(function()
-self.config:load(name)
-end)
-return true, Strings.get("Autoload will load when the tabs are ready")
-end
-return self.config:load(name)
-end
-function Window:WhenBuilt(callback)
-self.builder:whenDone(callback)
-end
-function Window:LoadGame(games)
-return Games.load(self, games)
-end
-function Window:RequestUnload()
-if self.options.ConfirmUnload == false then
-self:Unload()
-return
-end
-self:Dialog({
-Title = Strings.get("Unload the hub?"),
-Content = Strings.get("Everything it turned on stops. Run the script again to bring it back."),
-Icon = "power",
-Dismissible = true,
-Buttons = {
-{ Title = Strings.get("Keep") },
-{
-Title = Strings.get("Unload"),
-Variant = "Danger",
-Callback = function()
-self:Unload()
-end,
-},
-},
-})
-end
-function Window:Unload()
-if self.unloaded then
-return
-end
-self.builder:stop()
-self.unloaded = true
-if self.preferencesQueued then
-self:writePreferences()
-end
-self.OnUnload:Fire()
-Popup.close(self.library)
-self.library.scope:release(self.scope)
-local index = table.find(self.library.windows, self)
-if index then
-table.remove(self.library.windows, index)
-end
-if self.onUnloaded then
-self.onUnloaded()
-end
 end
 return Window
 end

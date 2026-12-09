@@ -14,13 +14,12 @@ local Personalise = {}
 
 -- Families offered in the font picker. Inter is the library's own.
 Personalise.Fonts = { "Inter", "BuilderSans", "Gotham", "Montserrat", "Roboto", "SourceSans", "Ubuntu", "Nunito", "Arimo" }
-local INTER = "rbxassetid://12187365364"
 local POSITIONS = { "TopLeft", "TopCenter", "TopRight", "BottomLeft", "BottomCenter", "BottomRight" }
 Personalise.Positions = POSITIONS
 
 local function family(name)
 	if name == "Inter" then
-		return INTER
+		return Create.inter
 	end
 	local ok, font = pcall(Font.fromName, name)
 	return if ok and font then font.Family else nil

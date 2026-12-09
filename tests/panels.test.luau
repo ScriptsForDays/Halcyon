@@ -94,3 +94,23 @@ window:Unload()
 local again = Halcyon:CreateWindow({ Title = "Panel Hub", Folder = "PanelHub", Version = "2.1" })
 Stub.check(again:Changelog({ Entries = { "Again" } }) == nil, "the seen version is remembered across runs")
 again:Unload()
+
+-- A kind written another way still shows, under the kind it means, and a kind
+-- Halcyon has never heard of shows as New.
+local kinds = Halcyon:CreateWindow({ Title = "Panel Hub", Folder = "PanelKinds", Version = "3.0" })
+local function kindsShown(entries)
+	local shown = kinds:Changelog({ Force = true, Entries = entries })
+	local names = {}
+	for _, label in overlayFind("Dialog"):GetDescendants() do
+		if label.Name == "Label" and label.Parent.Name == "Kind" then
+			table.insert(names, label.Text)
+		end
+	end
+	shown.Close()
+	Stub.flush()
+	return table.concat(names, " ")
+end
+Stub.equal(kindsShown({ { Kind = "Added", Text = "Auto farm" }, { Kind = "fixed", Text = "Teleport" } }), "NEW FIXED", "Added means New, and a kind's capitals do not matter")
+Stub.equal(kindsShown({ { Kind = "Changed", Text = "Faster menus" } }), "IMPROVED", "Changed means Improved")
+Stub.equal(kindsShown({ { Kind = "Reworked", Text = "The shop" } }), "NEW", "an unknown kind shows as New and is not dropped")
+kinds:Unload()

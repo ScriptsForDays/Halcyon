@@ -54,14 +54,19 @@ local function heldModifiers()
 	return held
 end
 
-local function keyFromName(name)
+local Keybind = {}
+
+-- The KeyCode with this name, or nil. Indexing Enum.KeyCode with a name it
+-- lacks raises an error, and saved names come from files a player can edit.
+function Keybind.keyFromName(name)
+	if type(name) ~= "string" or name == "" then
+		return nil
+	end
 	local ok, item = pcall(function()
 		return Enum.KeyCode[name]
 	end)
 	return if ok then item else nil
 end
-
-local Keybind = {}
 
 -- The key chip, usable on its own row or beside a Toggle. `onInput(pressed)`
 -- runs when the bound key goes down and again when it comes up.
@@ -195,10 +200,10 @@ function Keybind.control(row, options, onInput)
 			return nil
 		end
 		if not withModifiers then
-			return keyFromName(text)
+			return Keybind.keyFromName(text)
 		end
 		local parts = string.split(text, "+")
-		local found = keyFromName(table.remove(parts))
+		local found = Keybind.keyFromName(table.remove(parts))
 		if not found then
 			return nil
 		end
@@ -270,7 +275,12 @@ function Keybind.control(row, options, onInput)
 		if listening then
 			library.listeningForKey = false
 		end
-		table.remove(window.keybinds, table.find(window.keybinds, listing))
+		-- With no index table.remove takes the last entry, which would be
+		-- some other control's key.
+		local listed = table.find(window.keybinds, listing)
+		if listed then
+			table.remove(window.keybinds, listed)
+		end
 		window.KeybindsChanged:Fire()
 	end)
 

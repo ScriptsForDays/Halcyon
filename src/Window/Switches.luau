@@ -6,6 +6,7 @@ local Lighting = game:GetService("Lighting")
 
 local CommandPalette = require("../Overlays/CommandPalette")
 local Motion = require("../Core/Motion")
+local Schema = require("../Core/Schema")
 local NoticeCenter = require("../Overlays/NoticeCenter")
 
 local Switches = {}
@@ -29,15 +30,6 @@ function Switches.normalize(options)
 end
 
 -- A table of settings, true for the defaults, or nil when switched off.
-local function settings(value)
-	if value == true then
-		return {}
-	elseif type(value) == "table" then
-		return value
-	end
-	return nil
-end
-
 -- The game behind the window blurs while it is open (Blur = true or a size
 -- from 1 to 56). The effect lives in Lighting and leaves with the window.
 local function applyBlur(window)
@@ -68,7 +60,7 @@ end
 -- A HUD piece (Watermark, KeybindList) made from true or a table, or removed.
 local function hud(field, build)
 	return function(window, value)
-		local wanted = settings(value)
+		local wanted = Schema.settings(value)
 		if window[field] then
 			window[field]:Destroy()
 			window[field] = nil
@@ -179,7 +171,7 @@ local SETTERS = {
 		end
 	end),
 	SettingsTab = function(window, value)
-		local wanted = settings(value)
+		local wanted = Schema.settings(value)
 		if window.settingsTab then
 			window.settingsTab:SetVisible(wanted ~= nil)
 		elseif wanted then
@@ -306,7 +298,7 @@ function Switches.build(window)
 	if options.KeybindList then
 		SETTERS.KeybindList(window, options.KeybindList)
 	end
-	if settings(options.SettingsTab) then
+	if Schema.settings(options.SettingsTab) then
 		task.defer(function()
 			if not window.scope.cleaned and not window.settingsTab then
 				SETTERS.SettingsTab(window, options.SettingsTab)

@@ -19,10 +19,13 @@ local NOT_PROPERTIES = { Theme = true, Weight = true, Icon = true, Parent = true
 -- bright or busy game, and this is text people read while playing.
 local WEIGHTS = { regular = Enum.FontWeight.Medium, medium = Enum.FontWeight.SemiBold, bold = Enum.FontWeight.Bold }
 
+-- Inter, from the Creator Store: drawn for interfaces, with open letterforms
+-- that stay clear at 12 px.
+local INTER = "rbxassetid://12187365364"
+
 local Create = {
-	-- Inter, from the Creator Store: drawn for interfaces, with open
-	-- letterforms that stay clear at 12 px.
-	family = "rbxassetid://12187365364",
+	inter = INTER,
+	family = INTER,
 	fonts = {},
 }
 
@@ -208,6 +211,13 @@ end
 -- Lets a label in a fixed-size spot shrink its text, down to `smallest`,
 -- before the end is cut off, so a longer word in another language still
 -- reads whole. The label keeps its TextTruncate for anything longer still.
+-- Puts an instance in the middle of its parent, and hands it back.
+function Create.centred(instance)
+	instance.AnchorPoint = Vector2.new(0.5, 0.5)
+	instance.Position = UDim2.fromScale(0.5, 0.5)
+	return instance
+end
+
 function Create.fit(label, smallest)
 	Create.new("UITextSizeConstraint", { MaxTextSize = label.TextSize, MinTextSize = smallest or 9, Parent = label })
 	label.TextScaled = true

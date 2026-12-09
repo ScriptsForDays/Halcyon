@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- An update entry's `Kind` may be written the way other changelogs write it: Added, Changed, Fix and the like, in any capitals. A kind Halcyon doesn't know shows as New. The What's new card used to leave such an entry out.
+- `Styles = { Navigation = "Rail", Minimize = "Pill" }` now works; both were listed as style kinds but ignored.
+- Removing a control with a key chip could take another control's key off the keybind list.
 - A switch's thumb rides a spring. It widens while the row is held, stretches as it crosses, and two presses in a row turn it round without a jump.
 - `Motion = "Snappy" | "Smooth" | "Bouncy" | "Off"` on the window sets how everything moves. `Animations = false` now works when the window is made; it means `Motion = "Off"`.
 - The reduced motion setting in Roblox's own menu turns Halcyon's motion off. A player who picks Reduce motion in the settings tab overrides both it and the hub.

@@ -9,17 +9,9 @@ local Hairline = require("../Core/Hairline")
 local Motion = require("../Core/Motion")
 local Strings = require("../Core/Strings")
 local Translate = require("../Core/Translate")
+local UpdateKinds = require("../Core/UpdateKinds")
 
-local TAGS = {
-	New = "accent",
-	Improved = "info",
-	Fixed = "success",
-	Removed = "danger",
-	Security = "warning",
-}
-
-local ICONS = { New = "plus", Improved = "zap", Fixed = "wrench", Removed = "trash-2", Security = "shield-check" }
-local KINDS = { "New", "Improved", "Fixed", "Removed", "Security" }
+local TAGS, ICONS, KINDS = UpdateKinds.roles, UpdateKinds.icons, UpdateKinds.order
 
 local Panels = {}
 
@@ -141,9 +133,9 @@ function Panels.kindLabel(parent, kind, role, icon)
 end
 
 -- A "What's new" card shown once for each version the player has not seen.
--- Options: Version (required), Title, Entries ({ { Kind = "New" |
--- "Improved" | "Fixed" | "Removed", Text } } or plain strings), Force
--- (show even if seen). Returns the dialog, or nil when already seen.
+-- Options: Version (required), Title, Entries ({ { Kind, Title, Text } } or
+-- plain strings; Core/UpdateKinds lists the kinds), Force (show even if
+-- seen). Returns the dialog, or nil when already seen.
 function Panels.changelog(window, options)
 	Translate.collect(options)
 	options = options or {}
@@ -159,13 +151,9 @@ function Panels.changelog(window, options)
 	local list = Create.new("Frame", { Name = "Entries", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = shell.card })
 	Create.list(list, "Vertical", 14)
 	local groups = {}
-	for _, entry in options.Entries or {} do
-		local kind, text, title = "New", entry, nil
-		if type(entry) == "table" then
-			kind, text, title = entry.Kind or "New", entry.Text, entry.Title
-		end
-		groups[kind] = groups[kind] or {}
-		table.insert(groups[kind], { text = text, title = title })
+	for _, entry in UpdateKinds.entries(options.Entries) do
+		groups[entry.Kind] = groups[entry.Kind] or {}
+		table.insert(groups[entry.Kind], { text = entry.Text, title = entry.Title })
 	end
 	for index, kind in KINDS do
 		local items = groups[kind]

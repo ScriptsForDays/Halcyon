@@ -606,6 +606,17 @@ Schema.about = {
 	Discord = "string",
 }
 
+-- Many window options take `true` for the defaults or a table of settings.
+-- Gives the table (empty for true), or nil when the option is off.
+function Schema.settings(value)
+	if value == true then
+		return {}
+	elseif type(value) == "table" then
+		return value
+	end
+	return nil
+end
+
 -- Keys an element kind accepts: shared ones plus its own.
 function Schema.accepts(kind, key)
 	local entry = Schema.elements[kind]
