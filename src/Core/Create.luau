@@ -236,7 +236,7 @@ function Create.corner(radius, parent)
 end
 
 function Create.stroke(role, parent, thickness)
-	return Create.new("UIStroke", { Thickness = thickness or 1, Theme = { Color = role }, Parent = parent })
+	return Create.new("UIStroke", { Thickness = Tokens.stroke(thickness or 1), Theme = { Color = role }, Parent = parent })
 end
 
 -- Missing sides repeat the ones given, as in CSS: one value pads all four.

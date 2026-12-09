@@ -121,7 +121,7 @@ The key is matched against `PlaceId`, then `GameId`, then `Default`. A function 
 | `CollapsedGroups` | Sidebar groups that start folded, by name |
 | `TopbarImage`, `TopbarImageStyle` | A picture before the title (any image source, or `true` for the window `Icon`) in a `"Circle"`, `"Rounded"`, `"Square"`, `"Squircle"`, `"Ring"` or `"Badge"` shape. `false` keeps the plain icon |
 | `UpdateLog` | `true`, or `{ Title, Icon, Group, Style = "Timeline" \| "Cards" \| "Compact", Popup, Search, Filters, ExpandAll, Updates = { ... } }`: a tab of releases. See [Update log](#update-log) |
-| `Preset` | A coordinated set of looks: `"Classic"`, `"Minimal"`, `"Glass"`, `"Neon"`, `"Compact"`. What you set yourself wins |
+| `Preset` | A coordinated set of looks: `"Classic"`, `"Minimal"`, `"Glass"`, `"Neon"`, `"Compact"`, `"Carbon"`, `"Soft"`, `"Brutal"`, `"Terminal"`, `"Ink"`, `"Bubble"`, `"Mac"`, `"Overlay"`, `"Paper"`, `"Couch"`. What you set yourself wins. See [styles.md](styles.md) |
 | `Styles` | A default look per kind, such as `{ Toggle = "Slim", Slider = "Thick" }`; see [styles.md](styles.md) |
 | `WindowStyle`, `Transparency`, `BackgroundImage` | `"Solid"`, `"Glass"`, `"Gradient"` or `"Image"`; how see-through (0 to 0.6); a picture behind the contents |
 | `OpenAnimation`, `PageTransition`, `TabIndicator`, `TopbarControls` | How the window appears (`"Rise"` by default, a short slide), how a page arrives, how the open tab is marked, and `"Mac"` dot buttons |

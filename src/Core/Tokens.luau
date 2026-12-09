@@ -18,6 +18,9 @@ local DENSITY = {
 
 local TEXT = { Default = 1, Large = 1.15, Larger = 1.3 }
 
+-- How many times thicker outlines are drawn.
+local STROKE = { Default = 1, Bold = 2 }
+
 local Tokens = {
 	Radius = { "Sharp", "Soft", "Default", "Round" },
 	Density = { "Compact", "Default", "Spacious" },
@@ -25,6 +28,7 @@ local Tokens = {
 	radius = RADIUS.Default,
 	density = DENSITY.Default,
 	textScale = 1,
+	strokeScale = 1,
 	-- Touch rows never pack below the 44 px a finger needs.
 	touch = false,
 	names = { radius = "Default", density = "Default", text = "Default" },
@@ -38,6 +42,12 @@ function Tokens.set(settings)
 	end
 	if RADIUS[settings.Radius] then
 		Tokens.radius, Tokens.names.radius = RADIUS[settings.Radius], settings.Radius
+	elseif type(settings.Radius) == "number" then
+		-- A number is the scale itself: 0 is square, 1 the default, 2 twice as round.
+		Tokens.radius, Tokens.names.radius = { scale = math.clamp(settings.Radius, 0, 2) }, "Custom"
+	end
+	if STROKE[settings.Stroke] or type(settings.Stroke) == "number" then
+		Tokens.strokeScale = STROKE[settings.Stroke] or math.clamp(settings.Stroke, 0.5, 4)
 	end
 	if DENSITY[settings.Density] then
 		Tokens.density, Tokens.names.density = DENSITY[settings.Density], settings.Density
@@ -48,7 +58,7 @@ function Tokens.set(settings)
 end
 
 function Tokens.reset()
-	Tokens.radius, Tokens.density, Tokens.textScale = RADIUS.Default, DENSITY.Default, 1
+	Tokens.radius, Tokens.density, Tokens.textScale, Tokens.strokeScale = RADIUS.Default, DENSITY.Default, 1, 1
 	Tokens.names = { radius = "Default", density = "Default", text = "Default" }
 end
 
@@ -59,6 +69,11 @@ function Tokens.corner(radius)
 		return Tokens.radius.pill or -1
 	end
 	return math.round(radius * Tokens.radius.scale)
+end
+
+-- An outline's thickness after the Stroke setting.
+function Tokens.stroke(thickness)
+	return thickness * Tokens.strokeScale
 end
 
 function Tokens.text(size)

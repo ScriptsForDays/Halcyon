@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ten more presets: Carbon, Soft, Brutal, Terminal, Ink, Bubble, Mac, Overlay, Paper and Couch. A preset can now carry a theme, a font and a motion style as well as looks.
+- `Radius` takes a number from 0 to 2, `Stroke = "Bold"` (or a number) thickens every outline, and `Columns = 1` keeps sections in one column on a wide window.
 - A slider's fill and knob glide to a value set from code or by a press away from the knob, and stay exactly under the pointer while dragged. The knob swells under the pointer and while held.
 - The open tab's marker draws out as its tab opens and draws back as it closes.
 - A collapsible section draws shut, and its rows settle into place as it unfolds.

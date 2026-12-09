@@ -6,7 +6,23 @@
 -- `Preset = "Glass", Styles = { Toggle = "Checkbox" }` keeps the checkbox.
 
 local Presets = {
-	order = { "Classic", "Minimal", "Glass", "Neon", "Compact" },
+	order = {
+		"Classic",
+		"Minimal",
+		"Glass",
+		"Neon",
+		"Compact",
+		"Carbon",
+		"Soft",
+		"Brutal",
+		"Terminal",
+		"Ink",
+		"Bubble",
+		"Mac",
+		"Overlay",
+		"Paper",
+		"Couch",
+	},
 	list = {
 		-- Halcyon's own default look.
 		Classic = {},
@@ -38,6 +54,103 @@ local Presets = {
 			Radius = "Soft",
 			SectionStyle = "Outlined",
 			Styles = { Toggle = "Square", Slider = "Thin" },
+		},
+		-- The classic menu: dense, square, outlined boxes, ticks for
+		-- switches, and nothing that takes its time.
+		Carbon = {
+			Density = "Compact",
+			Radius = "Sharp",
+			SectionStyle = "Outlined",
+			ButtonEffect = "Press",
+			Motion = "Snappy",
+			Styles = { Toggle = "Checkbox", Slider = "Block", Button = "Outline", TabIndicator = "Bar", Input = "Underline" },
+		},
+		-- A desktop app: round, layered cards, large switches, a pill on
+		-- the open tab.
+		Soft = {
+			Radius = "Round",
+			SectionStyle = "Card",
+			ButtonEffect = "Lift",
+			Motion = "Smooth",
+			Styles = { Toggle = "Large", Slider = "Handle", Button = "Soft", TabIndicator = "Pill" },
+		},
+		-- Flat colour, square corners, heavy outlines, filled buttons.
+		Brutal = {
+			Radius = "Sharp",
+			Stroke = "Bold",
+			SectionStyle = "Outlined",
+			ButtonEffect = "Press",
+			Motion = "Snappy",
+			Styles = { Toggle = "Square", Slider = "Thick", Button = "Filled", TabIndicator = "Fill" },
+		},
+		-- A console: fixed-width type, square edges, ticks, the open tab
+		-- named in the accent and nothing else.
+		Terminal = {
+			Font = Enum.Font.RobotoMono,
+			Radius = "Sharp",
+			Density = "Compact",
+			SectionStyle = "Outlined",
+			ButtonEffect = "None",
+			Motion = "Snappy",
+			Styles = { Toggle = "Checkbox", Slider = "Thin", Button = "Outline", TabIndicator = "Text", Input = "Underline" },
+		},
+		-- Outlines only: no filled cards or buttons, the accent kept for
+		-- what is switched on.
+		Ink = {
+			Radius = "Soft",
+			SectionStyle = "Outlined",
+			ButtonEffect = "None",
+			Styles = { Toggle = "Circle", Slider = "Thin", Button = "Outline", TabIndicator = "Underline", Input = "Underline" },
+		},
+		-- Round and roomy, with large switches and motion that bounces.
+		Bubble = {
+			Radius = "Round",
+			Density = "Spacious",
+			SectionStyle = "Card",
+			ButtonEffect = "Press",
+			Motion = "Bouncy",
+			Styles = { Toggle = "Large", Slider = "Thick", Button = "Filled", TabIndicator = "Pill" },
+		},
+		-- Coloured dots for the window buttons, tabs along the top, round
+		-- corners.
+		Mac = {
+			TopbarControls = "Mac",
+			TabStyle = "Top",
+			Radius = "Round",
+			SectionStyle = "Card",
+			ButtonEffect = "None",
+			Motion = "Smooth",
+			Styles = { Toggle = "Switch", Slider = "Handle", Button = "Soft", TabIndicator = "Fill" },
+		},
+		-- For a menu left open during play: see-through, an icon rail, no
+		-- boxes round the sections.
+		Overlay = {
+			WindowStyle = "Glass",
+			Transparency = 0.3,
+			TabStyle = "Rail",
+			Density = "Compact",
+			SectionStyle = "Flat",
+			Shadow = false,
+			ButtonEffect = "None",
+			Styles = { Toggle = "Slim", Slider = "Thin", Button = "Ghost", TabIndicator = "Dot" },
+		},
+		-- Light and quiet, with room between rows and no boxes.
+		Paper = {
+			Theme = "Latte",
+			Radius = "Soft",
+			Density = "Spacious",
+			SectionStyle = "Flat",
+			ButtonEffect = "None",
+			Styles = { Toggle = "Switch", Slider = "Line", Button = "Outline", TabIndicator = "Underline" },
+		},
+		-- For a television and a gamepad: the largest text and the tallest
+		-- rows.
+		Couch = {
+			Density = "Spacious",
+			TextSize = "Larger",
+			SectionStyle = "Card",
+			FocusRing = true,
+			Styles = { Toggle = "Large", Slider = "Thick", Button = "Filled", TabIndicator = "Fill" },
 		},
 	},
 }

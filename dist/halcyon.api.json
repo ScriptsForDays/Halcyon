@@ -1928,7 +1928,17 @@
 		"Minimal",
 		"Glass",
 		"Neon",
-		"Compact"
+		"Compact",
+		"Carbon",
+		"Soft",
+		"Brutal",
+		"Terminal",
+		"Ink",
+		"Bubble",
+		"Mac",
+		"Overlay",
+		"Paper",
+		"Couch"
 	],
 	"switches": [
 		"Animations",
@@ -3023,6 +3033,11 @@
 				"type": "boolean"
 			},
 			{
+				"doc": "1 keeps sections in a single column however wide the window is. Left out, a wide window uses two.",
+				"name": "Columns",
+				"type": "number"
+			},
+			{
 				"default": "false",
 				"doc": "Adds a search over every tab and row, opened with Ctrl and the PaletteKey.",
 				"name": "CommandPalette",
@@ -3266,9 +3281,9 @@
 			},
 			{
 				"default": "\"Default\"",
-				"doc": "How round corners are across the hub.",
+				"doc": "How round corners are: a name, or a number from 0 (square) to 2 that scales every corner.",
 				"name": "Radius",
-				"type": "string",
+				"type": "string | number",
 				"values": [
 					"Sharp",
 					"Soft",
@@ -3409,6 +3424,16 @@
 				"doc": "Replaces Halcyon's own wording, keyed by the English text. Placeholders such as {name} stay.",
 				"name": "Strings",
 				"type": "{ [string]: string }"
+			},
+			{
+				"default": "\"Default\"",
+				"doc": "How thick outlines are drawn: a name, or a number that multiplies them (0.5 to 4).",
+				"name": "Stroke",
+				"type": "string | number",
+				"values": [
+					"Default",
+					"Bold"
+				]
 			},
 			{
 				"doc": "The look each kind of control draws by default, such as { Toggle = \"Slim\" }. Wins over the single look options.",

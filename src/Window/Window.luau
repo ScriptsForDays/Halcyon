@@ -534,7 +534,7 @@ function Window:layout()
 		self.grip.Position = UDim2.new(1, -2, 1, -2 - (if style == "Dock" then STRIPS.Dock else 0))
 	end
 
-	self.wide = width - (self:lane(style) or 0) >= COLUMNS
+	self.wide = self.options.Columns ~= 1 and width - (self:lane(style) or 0) >= COLUMNS
 	for _, tab in self.tabs do
 		tab:reflow(self.wide)
 	end
