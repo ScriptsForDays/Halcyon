@@ -266,6 +266,7 @@ Styles.register("Section", "Accent", { fill = "card", stroke = "stroke", surface
 Styles.register("Section", "Inset", { fill = "background", stroke = "stroke", surface = "background" })
 Styles.register("Section", "Header", { fill = "card", stroke = "stroke", surface = "card", band = "raised" })
 Styles.register("Section", "Panel", { fill = "card", stroke = "stroke", surface = "card", rows = "background" })
+local FOLD_SLIDE = 6
 local Section = {}
 Section.__index = function(_, key)
 local method = rawget(Section, key)
@@ -619,8 +620,37 @@ self.matchChip.Text = tostring(count)
 end
 end
 function Section:SetCollapsed(collapsed)
+local wasOpen = self.searching or not self.collapsed
 self.collapsed = collapsed == true
+local open = self.searching or not self.collapsed
+local body, rows = self.body, self.rows
+self.foldGeneration = (self.foldGeneration or 0) + 1
+local generation = self.foldGeneration
+local height = body.AbsoluteSize.Y / self.library.scale
+if open == wasOpen or Motion.reduced or self.root.AbsoluteSize.Y <= 0 or (not open and height <= 0) then
+body.AutomaticSize, body.Size, body.ClipsDescendants = Enum.AutomaticSize.Y, UDim2.new(1, 0, 0, 0), false
+rows.Position = UDim2.new()
 self:refresh()
+return
+end
+if open then
+body.AutomaticSize, body.Size, body.ClipsDescendants = Enum.AutomaticSize.Y, UDim2.new(1, 0, 0, 0), false
+self:refresh()
+rows.Position = UDim2.fromOffset(0, -FOLD_SLIDE)
+Motion.tween(rows, "enter", { Position = UDim2.new() })
+return
+end
+if self.chevron then
+Motion.tween(self.chevron, "fast", { Rotation = -90 })
+end
+body.AutomaticSize, body.Size, body.ClipsDescendants = Enum.AutomaticSize.None, UDim2.new(1, 0, 0, height), true
+Motion.leave(body, "exit", { Size = UDim2.new(1, 0, 0, 0) }, function()
+if generation ~= self.foldGeneration or self.scope.cleaned then
+return
+end
+body.AutomaticSize, body.ClipsDescendants = Enum.AutomaticSize.Y, false
+self:refresh()
+end)
 end
 function Section:buildSwitch(header, settings)
 local on = settings.Default ~= false
@@ -1069,6 +1099,8 @@ Styles.register("TabIndicator", "Dot", { marker = "dot", text = "text" })
 Styles.register("TabIndicator", "Glow", { fill = "raised", fillTransparency = 0, glow = true })
 Styles.register("TabIndicator", "Fill", { fill = "accent", fillTransparency = 0, text = "onAccent", icon = "onAccent" })
 Styles.register("TabIndicator", "Text", { text = "accent", icon = "accent" })
+local MARKER_START = 0.4
+local MARKER_SPRING = { response = 0.26, damping = 0.8 }
 local NOTICE_ICONS = { info = "info", success = "circle-check", warning = "triangle-alert", danger = "circle-x" }
 local Tab = {}
 Tab.__index = Tab
@@ -1381,7 +1413,9 @@ end
 if look.marker then
 self.bar = marker()
 self.bar.Parent = button
+self.barSize = self.bar.Size
 end
+self.paintedSelected = nil
 local mark = self.badge
 if mark ~= nil and mark ~= false then
 local dot = mark == true or style == "Rail" or style == "Dock"
@@ -1447,9 +1481,25 @@ Theme.bind(self.buttonIcon, "ImageColor3", look.icon or (if look.text == "onAcce
 end
 Theme.bind(self.button, "BackgroundColor3", if selected and look.fill then look.fill else "raised")
 Motion.tween(self.button, "fast", { BackgroundTransparency = if selected and look.fill then look.fillTransparency or 0 else 1 })
-if self.bar then
-self.bar.Visible = selected
+local bar = self.bar
+if bar and self.paintedSelected == nil then
+bar.Visible, bar.Size, bar.BackgroundTransparency = selected, self.barSize, 0
+elseif bar and self.paintedSelected ~= selected then
+local full = self.barSize
+local short = UDim2.new(full.X.Scale * MARKER_START, full.X.Offset * MARKER_START, full.Y.Scale * MARKER_START, full.Y.Offset * MARKER_START)
+if selected then
+bar.Size, bar.BackgroundTransparency, bar.Visible = short, 0, true
+Motion.spring(bar, "Size", full, MARKER_SPRING)
+else
+Motion.tween(bar, "exit", { Size = short })
+Motion.leave(bar, "exit", { BackgroundTransparency = 1 }, function()
+if self.bar == bar and self.paintedSelected == false then
+bar.Visible = false
 end
+end)
+end
+end
+self.paintedSelected = selected
 if self.glow then
 Motion.tween(self.glow, "fast", { Transparency = if selected then 0.35 else 1 })
 end
@@ -3595,6 +3645,17 @@ local tweenInfo = if type(timing) == "string" then timings[timing] else timing
 local tween = TweenService:Create(instance, tweenInfo, goals)
 tween:Play()
 return tween
+end
+function Motion.leave(instance, timing, goals, done)
+if Motion.reduced then
+done()
+return
+end
+local tween = TweenService:Create(instance, timings[timing], goals)
+tween.Completed:Once(function()
+done()
+end)
+tween:Play()
 end
 local playerChoice, systemReduced, hubOff = nil, false, false
 local function decide()
@@ -11411,6 +11472,8 @@ local Motion = import("Core/Motion")
 local Row = import("Elements/Row")
 local SliderTooltip = import("Elements/SliderTooltip")
 local Styles = import("Core/Styles")
+local GLIDE = { response = 0.22, damping = 1 }
+local HOVERED, HELD = 1.15, 1.3
 Styles.register("Slider", "Line", { rail = 4, knob = { 14, 14 }, knobCorner = -1 })
 Styles.register("Slider", "Thin", { rail = 2, knob = { 12, 12 }, knobCorner = -1 })
 Styles.register("Slider", "Thick", { rail = 8, knob = { 18, 18 }, knobCorner = -1, ring = true })
@@ -11569,16 +11632,34 @@ Parent = row.slot,
 Create.corner(6, readout)
 Create.stroke("stroke", readout)
 end
-local function draw()
-local span = math.max(max - min, 1e-9)
-local from, to = if range then (low - min) / span else 0, (high - min) / span
-fill.Position = UDim2.fromScale(from, 0)
-fill.Size = UDim2.fromScale(to - from, 1)
+local shownFrom, shownTo = 0, 0
+local function place()
+fill.Position = UDim2.fromScale(shownFrom, 0)
+fill.Size = UDim2.fromScale(shownTo - shownFrom, 1)
 if highKnob then
-highKnob.Position = UDim2.fromScale(to, 0.5)
+highKnob.Position = UDim2.fromScale(shownTo, 0.5)
 end
 if lowKnob then
-lowKnob.Position = UDim2.fromScale(from, 0.5)
+lowKnob.Position = UDim2.fromScale(shownFrom, 0.5)
+end
+end
+local glideFrom = scope:add(Motion.follow(0, function(share)
+shownFrom = share
+place()
+end, GLIDE))
+local glideTo = scope:add(Motion.follow(0, function(share)
+shownTo = share
+place()
+end, GLIDE))
+local function draw(glide)
+local span = math.max(max - min, 1e-9)
+local from, to = if range then (low - min) / span else 0, (high - min) / span
+if glide then
+glideFrom:to(from)
+glideTo:to(to)
+else
+glideFrom:snap(from)
+glideTo:snap(to)
 end
 local text = if range then label(low) .. " - " .. label(high) else label(high)
 if display == "Fraction" and not range then
@@ -11589,14 +11670,14 @@ if inside then
 inside.Text = text
 end
 end
-local function store(newLow, newHigh)
+local function store(newLow, newHigh, glide)
 newLow, newHigh = snap(newLow), snap(newHigh)
 if newLow > newHigh then
 newLow, newHigh = newHigh, newLow
 end
 local changed = newLow ~= low or newHigh ~= high
 low, high = newLow, newHigh
-draw()
+draw(glide)
 return changed
 end
 function handle:Get()
@@ -11605,19 +11686,43 @@ end
 function handle:Set(value)
 if range then
 value = if type(value) == "table" then value else { min, max }
-store(value[1], value[2])
+store(value[1], value[2], true)
 else
-store(min, value)
+store(min, value, true)
 end
 row.fire(self:Get())
 end
+local hovering, holding, pressStarted = false, false, false
+local swell = {}
+for _, knob in { highKnob, lowKnob } do
+table.insert(swell, Create.new("UIScale", { Parent = knob }))
+end
+local function swellKnobs()
+local size = if holding then HELD elseif hovering then HOVERED else 1
+for _, scale in swell do
+Motion.spring(scale, "Scale", size, GLIDE)
+end
+end
+scope:connect(area.MouseEnter, function()
+hovering = true
+swellKnobs()
+end)
+scope:connect(area.MouseLeave, function()
+hovering = false
+swellKnobs()
+end)
 local dragLow = false
 Drag.track(scope, area, function(position)
 local origin, width = rail.AbsolutePosition, math.max(rail.AbsoluteSize.X, 1)
 local pressed = min + math.clamp((position.X - origin.X) / width, 0, 1) * (max - min)
 dragLow = range and math.abs(pressed - low) < math.abs(pressed - high)
+holding, pressStarted = true, true
+swellKnobs()
 return true
-end, function() end)
+end, function() end, function()
+holding = false
+swellKnobs()
+end)
 local tip
 local function tipWanted()
 if options.Tooltip ~= nil then
@@ -11628,7 +11733,16 @@ end
 local dragged = false
 Drag.area(scope, area, function(x)
 local pressed = min + x * (max - min)
-local changed = if not range then store(min, pressed) elseif dragLow then store(math.min(pressed, high), high) else store(low, math.max(pressed, low))
+local glide = pressStarted
+pressStarted = false
+local changed
+if not range then
+changed = store(min, pressed, glide)
+elseif dragLow then
+changed = store(math.min(pressed, high), high, glide)
+else
+changed = store(low, math.max(pressed, low), glide)
+end
 if tipWanted() then
 local style = options.TooltipStyle or row.window.styles.SliderTooltip or row.window.sliderTooltipStyle
 if tip and tip.style ~= style then
@@ -19967,7 +20081,7 @@ BackgroundColor3 = Color3.new(0, 0, 0),
 BackgroundTransparency = 1,
 Parent = overlay.dialogs,
 })
-scope:add(scrim)
+library.scope:add(scrim)
 Motion.tween(scrim, "base", { BackgroundTransparency = 0.45 })
 local card = Create.new("Frame", {
 Name = "Card",
@@ -19996,6 +20110,11 @@ library.scope:release(scope)
 if options.OnClose then
 options.OnClose()
 end
+scrim.Interactable = false
+Motion.tween(card, "exit", { Position = UDim2.new(0.5, 0, 0.5, 8) })
+Motion.leave(scrim, "exit", { BackgroundTransparency = 1 }, function()
+library.scope:release(scrim)
+end)
 end
 if options.Dismissible then
 scope:connect(scrim.Activated, shell.Close)
@@ -21704,6 +21823,7 @@ local UserInputService = game:GetService("UserInputService")
 local Create = import("Core/Create")
 local Motion = import("Core/Motion")
 local Mount = import("Core/Mount")
+local LEAVING = 0.96
 local MARGIN, GAP = 8, 6
 local Popup = {}
 local function contains(instance: GuiObject, position: Vector3): boolean
@@ -21737,8 +21857,8 @@ Create.corner(10, panel)
 Create.stroke("stroke", panel)
 Create.padding(panel, 6)
 Create.list(panel, "Vertical", 4)
-Create.new("UIScale", { Scale = library.scale, Parent = panel })
-scope:add(holder)
+local scale = Create.new("UIScale", { Scale = library.scale, Parent = panel })
+library.scope:add(holder)
 local popup = { anchor = anchor, frame = panel, scope = scope }
 local function place()
 local view, origin = overlay.gui.AbsoluteSize, overlay.gui.AbsolutePosition
@@ -21763,6 +21883,10 @@ library.scope:release(scope)
 if options.OnClose then
 options.OnClose()
 end
+panel.Interactable = false
+Motion.leave(scale, "exit", { Scale = library.scale * LEAVING }, function()
+library.scope:release(holder)
+end)
 end
 scope:connect(panel:GetPropertyChangedSignal("AbsoluteSize"), place)
 scope:connect(anchor:GetPropertyChangedSignal("AbsolutePosition"), popup.close)
@@ -24345,7 +24469,7 @@ function Visibility:unpop(done)
 self.motionGeneration = (self.motionGeneration or 0) + 1
 local generation = self.motionGeneration
 local look = Styles.pick("Open", nil, self)
-if Motion.reduced or not self.styles.Open or not self.root.Visible or not (look.scale or look.offset or look.unroll) then
+if Motion.reduced or not self.root.Visible or not (look.scale or look.offset or look.unroll) then
 done()
 return
 end

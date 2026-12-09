@@ -64,7 +64,9 @@ function Dialog.shell(library, options)
 		BackgroundTransparency = 1,
 		Parent = overlay.dialogs,
 	})
-	scope:add(scrim)
+	-- Owned by the library, not the dialog's scope, so it can fade out after
+	-- the dialog has closed and let go of everything else.
+	library.scope:add(scrim)
 	Motion.tween(scrim, "base", { BackgroundTransparency = 0.45 })
 
 	local card = Create.new("Frame", {
@@ -96,6 +98,13 @@ function Dialog.shell(library, options)
 		if options.OnClose then
 			options.OnClose()
 		end
+		-- The dim lifts while the card sinks a little, and neither takes a
+		-- press on the way out.
+		scrim.Interactable = false
+		Motion.tween(card, "exit", { Position = UDim2.new(0.5, 0, 0.5, 8) })
+		Motion.leave(scrim, "exit", { BackgroundTransparency = 1 }, function()
+			library.scope:release(scrim)
+		end)
 	end
 
 	if options.Dismissible then

@@ -152,3 +152,34 @@ Stub.equal(listeners(), 0, "and stops the frame listener")
 Stub.manualFrames = false
 window:SetReducedMotion(false)
 window:Unload()
+
+-- A slider's fill and knob glide to a value set from code, land exactly on
+-- it, and follow a drag with no lag.
+window = Halcyon:CreateWindow({ Title = "Motion", Folder = "MotionSlider", SavePreferences = false })
+local sliders = window:Tab({ Title = "Movement" }):Section({ Title = "Speed" })
+local slider = sliders:Slider({ Title = "Walk speed", Min = 0, Max = 100, Default = 0 })
+local knob, fill = Stub.byName(slider.Frame, "Knob"), Stub.byName(slider.Frame, "Fill")
+Stub.equal(knob.Position.X.Scale, 0, "the knob starts where the default is, with no motion")
+Stub.manualFrames = true
+slider:Set(80)
+Stub.equal(slider:Get(), 80, "the value changes at once")
+Stub.frame()
+Stub.check(knob.Position.X.Scale > 0 and knob.Position.X.Scale < 0.8, "the knob is on its way a frame later")
+Stub.check(fill.Size.X.Scale > 0 and fill.Size.X.Scale < 0.8, "and so is the fill")
+slider:Set(20)
+Stub.manualFrames = false
+Stub.flush()
+Stub.equal(knob.Position.X.Scale, 0.2, "a second Set part-way ends on the second value")
+Stub.equal(fill.Size.X.Scale, 0.2, "the fill ends there too")
+
+local rail = Stub.byName(slider.Frame, "Rail")
+Stub.place(rail, 100, 100, 200, 4)
+Stub.manualFrames = true
+Stub.drag(Stub.byName(slider.Frame, "Track"), Vector2.new(120, 102), { Vector2.new(200, 102), Vector2.new(260, 102) }, function(point)
+	Stub.equal(knob.Position.X.Scale, (point.X - 100) / 200, "while dragged the knob is under the pointer, not behind it")
+end)
+Stub.manualFrames = false
+Stub.flush()
+Stub.equal(slider:Get(), 80, "the drag ends on the value under the pointer")
+Stub.equal(listeners(), 0, "nothing listens once the slider has settled")
+window:Unload()

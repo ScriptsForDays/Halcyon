@@ -6,6 +6,12 @@ local Row = require("./Row")
 local SliderTooltip = require("./SliderTooltip")
 local Styles = require("../Core/Styles")
 
+-- How the fill and knob travel to a new value: quick, and without swinging
+-- past it, since a value that overshoots reads as a wrong value.
+local GLIDE = { response = 0.22, damping = 1 }
+-- How much a knob swells under the pointer and while held.
+local HOVERED, HELD = 1.15, 1.3
+
 -- Slider looks (kind "Slider").
 --   rail        the track's height
 --   knob        the knob's width and height, or nil for none
@@ -195,16 +201,38 @@ function Slider.new(container, options)
 		Create.stroke("stroke", readout)
 	end
 
-	local function draw()
-		local span = math.max(max - min, 1e-9)
-		local from, to = if range then (low - min) / span else 0, (high - min) / span
-		fill.Position = UDim2.fromScale(from, 0)
-		fill.Size = UDim2.fromScale(to - from, 1)
+	-- Where the fill starts and ends along the rail, as shares of it. They
+	-- glide to a value set from code or by a press away from the knob, and
+	-- keep exactly to the pointer while it drags.
+	local shownFrom, shownTo = 0, 0
+	local function place()
+		fill.Position = UDim2.fromScale(shownFrom, 0)
+		fill.Size = UDim2.fromScale(shownTo - shownFrom, 1)
 		if highKnob then
-			highKnob.Position = UDim2.fromScale(to, 0.5)
+			highKnob.Position = UDim2.fromScale(shownTo, 0.5)
 		end
 		if lowKnob then
-			lowKnob.Position = UDim2.fromScale(from, 0.5)
+			lowKnob.Position = UDim2.fromScale(shownFrom, 0.5)
+		end
+	end
+	local glideFrom = scope:add(Motion.follow(0, function(share)
+		shownFrom = share
+		place()
+	end, GLIDE))
+	local glideTo = scope:add(Motion.follow(0, function(share)
+		shownTo = share
+		place()
+	end, GLIDE))
+
+	local function draw(glide)
+		local span = math.max(max - min, 1e-9)
+		local from, to = if range then (low - min) / span else 0, (high - min) / span
+		if glide then
+			glideFrom:to(from)
+			glideTo:to(to)
+		else
+			glideFrom:snap(from)
+			glideTo:snap(to)
 		end
 		local text = if range then label(low) .. " - " .. label(high) else label(high)
 		if display == "Fraction" and not range then
@@ -217,14 +245,14 @@ function Slider.new(container, options)
 	end
 
 	-- Stores a snapped value and reports whether it changed.
-	local function store(newLow, newHigh)
+	local function store(newLow, newHigh, glide)
 		newLow, newHigh = snap(newLow), snap(newHigh)
 		if newLow > newHigh then
 			newLow, newHigh = newHigh, newLow
 		end
 		local changed = newLow ~= low or newHigh ~= high
 		low, high = newLow, newHigh
-		draw()
+		draw(glide)
 		return changed
 	end
 
@@ -235,21 +263,48 @@ function Slider.new(container, options)
 	function handle:Set(value)
 		if range then
 			value = if type(value) == "table" then value else { min, max }
-			store(value[1], value[2])
+			store(value[1], value[2], true)
 		else
-			store(min, value)
+			store(min, value, true)
 		end
 		row.fire(self:Get())
 	end
 
 	-- A range drag moves whichever knob was nearer to the press.
+	-- The knobs swell a little under the pointer and more while held, so the
+	-- thing being dragged is the thing that answers.
+	local hovering, holding, pressStarted = false, false, false
+	local swell = {}
+	for _, knob in { highKnob, lowKnob } do
+		table.insert(swell, Create.new("UIScale", { Parent = knob }))
+	end
+	local function swellKnobs()
+		local size = if holding then HELD elseif hovering then HOVERED else 1
+		for _, scale in swell do
+			Motion.spring(scale, "Scale", size, GLIDE)
+		end
+	end
+	scope:connect(area.MouseEnter, function()
+		hovering = true
+		swellKnobs()
+	end)
+	scope:connect(area.MouseLeave, function()
+		hovering = false
+		swellKnobs()
+	end)
+
 	local dragLow = false
 	Drag.track(scope, area, function(position)
 		local origin, width = rail.AbsolutePosition, math.max(rail.AbsoluteSize.X, 1)
 		local pressed = min + math.clamp((position.X - origin.X) / width, 0, 1) * (max - min)
 		dragLow = range and math.abs(pressed - low) < math.abs(pressed - high)
+		holding, pressStarted = true, true
+		swellKnobs()
 		return true
-	end, function() end)
+	end, function() end, function()
+		holding = false
+		swellKnobs()
+	end)
 	-- The slider's own Tooltip and TooltipStyle win over the window's defaults.
 	local tip
 	local function tipWanted()
@@ -262,7 +317,17 @@ function Slider.new(container, options)
 	local dragged = false
 	Drag.area(scope, area, function(x)
 		local pressed = min + x * (max - min)
-		local changed = if not range then store(min, pressed) elseif dragLow then store(math.min(pressed, high), high) else store(low, math.max(pressed, low))
+		-- Only the press itself glides; every move after it is the pointer's.
+		local glide = pressStarted
+		pressStarted = false
+		local changed
+		if not range then
+			changed = store(min, pressed, glide)
+		elseif dragLow then
+			changed = store(math.min(pressed, high), high, glide)
+		else
+			changed = store(low, math.max(pressed, low), glide)
+		end
 		if tipWanted() then
 			local style = options.TooltipStyle or row.window.styles.SliderTooltip or row.window.sliderTooltipStyle
 			if tip and tip.style ~= style then

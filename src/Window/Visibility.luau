@@ -104,9 +104,8 @@ function Visibility:unpop(done)
 	self.motionGeneration = (self.motionGeneration or 0) + 1
 	local generation = self.motionGeneration
 	local look = Styles.pick("Open", nil, self)
-	-- Leaving is animated only when the hub chose an Open look; the default
-	-- hides at once, as it always has.
-	if Motion.reduced or not self.styles.Open or not self.root.Visible or not (look.scale or look.offset or look.unroll) then
+	-- Leaving plays the Open look backwards and quicker.
+	if Motion.reduced or not self.root.Visible or not (look.scale or look.offset or look.unroll) then
 		done()
 		return
 	end

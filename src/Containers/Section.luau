@@ -41,6 +41,9 @@ Styles.register("Section", "Header", { fill = "card", stroke = "stroke", surface
 -- Panel: a card whose rows each sit on their own darker inset.
 Styles.register("Section", "Panel", { fill = "card", stroke = "stroke", surface = "card", rows = "background" })
 
+-- How far a section's rows slide as it unfolds.
+local FOLD_SLIDE = 6
+
 local Section = {}
 -- Methods first; element kinds (including ones a hub registers later) after.
 Section.__index = function(_, key)
@@ -445,8 +448,44 @@ function Section:setMatches(count)
 end
 
 function Section:SetCollapsed(collapsed)
+	local wasOpen = self.searching or not self.collapsed
 	self.collapsed = collapsed == true
-	self:refresh()
+	local open = self.searching or not self.collapsed
+	local body, rows = self.body, self.rows
+	self.foldGeneration = (self.foldGeneration or 0) + 1
+	local generation = self.foldGeneration
+	local height = body.AbsoluteSize.Y / self.library.scale
+	-- Nothing to animate when the state did not change, motion is off, or
+	-- the section is not on screen yet (still building, or its tab is hidden).
+	if open == wasOpen or Motion.reduced or self.root.AbsoluteSize.Y <= 0 or (not open and height <= 0) then
+		body.AutomaticSize, body.Size, body.ClipsDescendants = Enum.AutomaticSize.Y, UDim2.new(1, 0, 0, 0), false
+		rows.Position = UDim2.new()
+		self:refresh()
+		return
+	end
+	if open then
+		-- The box takes its full height at once and the rows settle into
+		-- it; growing the box itself would push every section below it for
+		-- the length of the motion.
+		body.AutomaticSize, body.Size, body.ClipsDescendants = Enum.AutomaticSize.Y, UDim2.new(1, 0, 0, 0), false
+		self:refresh()
+		rows.Position = UDim2.fromOffset(0, -FOLD_SLIDE)
+		Motion.tween(rows, "enter", { Position = UDim2.new() })
+		return
+	end
+	-- Closing: the body is pinned at its height, clipped, and drawn shut.
+	-- The rows are hidden only once it has closed.
+	if self.chevron then
+		Motion.tween(self.chevron, "fast", { Rotation = -90 })
+	end
+	body.AutomaticSize, body.Size, body.ClipsDescendants = Enum.AutomaticSize.None, UDim2.new(1, 0, 0, height), true
+	Motion.leave(body, "exit", { Size = UDim2.new(1, 0, 0, 0) }, function()
+		if generation ~= self.foldGeneration or self.scope.cleaned then
+			return
+		end
+		body.AutomaticSize, body.ClipsDescendants = Enum.AutomaticSize.Y, false
+		self:refresh()
+	end)
 end
 
 -- A small switch in the header. While it is off every row in the section

@@ -21,10 +21,17 @@ local backdrop = Stub.byName(pictured.root, "Backdrop")
 Stub.check(backdrop ~= nil and backdrop.ImageTransparency == 0.6, "BackgroundImage fills the window at the strength asked")
 pictured:Unload()
 
--- Open animations: the default hides at once; a chosen look animates out.
+-- Hiding plays the open look backwards, then hides; with no look it hides
+-- at once.
+local still = Halcyon:CreateWindow({ Title = "Still Hub", Folder = "StillShell", OpenAnimation = "None" })
+still:Hide()
+Stub.check(not still.root.Visible, "with no open look the window hides at once")
+still:Unload()
 local plain = Halcyon:CreateWindow({ Title = "Plain Hub", Folder = "PlainShell" })
 plain:Hide()
-Stub.check(not plain.root.Visible, "the default look hides at once")
+Stub.check(plain.root.Visible, "the default look plays its exit first")
+Stub.advance(0.2)
+Stub.check(not plain.root.Visible, "and then hides")
 plain:Show()
 Stub.advance(1)
 Stub.equal(plain.uiScale.Scale, 1, "and pops back to full size")
