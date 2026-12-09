@@ -6,7 +6,7 @@
 
 local Create = require("../Core/Create")
 local Strings = require("../Core/Strings")
-local Menu = require("./Menu")
+local Menu = require("../Overlays/Menu")
 
 local Favourites = {}
 

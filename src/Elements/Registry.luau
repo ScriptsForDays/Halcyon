@@ -4,15 +4,15 @@
 
 local Choices = require("./Choices")
 local Env = require("../Core/Env")
-local Menu = require("../Components/Menu")
-local Spotlight = require("../Components/Spotlight")
+local Menu = require("../Overlays/Menu")
+local Spotlight = require("../Overlays/Spotlight")
 local Gauge = require("./Gauge")
 local Stat = require("./Stat")
 local Strings = require("../Core/Strings")
-local Tooltip = require("../Components/Tooltip")
+local Tooltip = require("../Overlays/Tooltip")
 local Schema = require("../Core/Schema")
 local Translate = require("../Core/Translate")
-local Favourites = require("../Components/Favourites")
+local Favourites = require("../Features/Favourites")
 local Row = require("./Row")
 
 local MODULES = {

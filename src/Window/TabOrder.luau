@@ -4,7 +4,7 @@
 
 local Create = require("../Core/Create")
 local Drag = require("../Core/Drag")
-local Menu = require("./Menu")
+local Menu = require("../Overlays/Menu")
 local Strings = require("../Core/Strings")
 
 local TabOrder = {}

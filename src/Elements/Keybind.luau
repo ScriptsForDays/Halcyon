@@ -2,7 +2,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Create = require("../Core/Create")
 local Env = require("../Core/Env")
-local Popup = require("../Components/Popup")
+local Popup = require("../Overlays/Popup")
 local Row = require("./Row")
 local Signal = require("../Core/Signal")
 local Strings = require("../Core/Strings")

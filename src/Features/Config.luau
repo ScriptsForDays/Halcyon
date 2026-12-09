@@ -1,8 +1,8 @@
 -- Saved element values. Each flagged element is written through its own
 -- Encode and read back through Decode, so colours and keys survive JSON.
 
-local Env = require("./Env")
-local Strings = require("./Strings")
+local Env = require("../Core/Env")
+local Strings = require("../Core/Strings")
 
 local VERSION = 1
 local INVALID_NAME_MESSAGE = "Use letters, numbers, spaces, - or _ in a config name."

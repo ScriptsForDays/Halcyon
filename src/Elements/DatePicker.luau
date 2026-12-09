@@ -1,6 +1,6 @@
 local Create = require("../Core/Create")
 local Motion = require("../Core/Motion")
-local Popup = require("../Components/Popup")
+local Popup = require("../Overlays/Popup")
 local Row = require("./Row")
 local Strings = require("../Core/Strings")
 local Theme = require("../Core/Theme")

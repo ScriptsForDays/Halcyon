@@ -11,9 +11,10 @@
 //
 // Every source module uses relative string requires ("./Signal", "../Core/Theme").
 // Each is resolved at build time, so a require that points nowhere fails here
-// and never at runtime. So do two modules that require each other, and a
-// string that spans lines (the bundle trims every line, which would change
-// it). Run with --check to fail when dist/ trails src/.
+// and never at runtime. So do two modules that require each other, a module
+// that requires from a folder above its own (see LAYERS), and a string that
+// spans lines (the bundle trims every line, which would change it). Run with
+// --check to fail when dist/ trails src/.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync, existsSync } from "node:fs";
@@ -184,6 +185,45 @@ export function requireCycle(graph) {
 	return null;
 }
 
+// The folders of src/, lowest layer first, and the folders each may require
+// from. A module that reaches upward is in the wrong folder, or the thing it
+// needs is. Halcyon.luau at the root may require anything.
+const LAYERS = {
+	Locales: [],
+	Core: ["Locales"],
+	Themes: ["Core"],
+	Overlays: ["Core"],
+	Elements: ["Core", "Overlays"],
+	Containers: ["Core", "Overlays", "Elements"],
+	Features: ["Core", "Overlays", "Elements", "Containers"],
+	Window: ["Core", "Themes", "Overlays", "Elements", "Containers", "Features"],
+};
+// Every row can carry a star, so the registry that builds rows needs the
+// player's list of them, which is a feature.
+const UPWARD = new Set(["Elements/Registry -> Features/Favourites"]);
+
+// The requires that break LAYERS, as sentences.
+export function misplaced(graph) {
+	const problems = [];
+	for (const [key, needs] of graph) {
+		const folder = posix.dirname(key);
+		if (folder === ".") {
+			continue;
+		}
+		if (!LAYERS[folder]) {
+			problems.push(`${key} is in ${folder}/, which tools/bundle.mjs has no layer for`);
+			continue;
+		}
+		for (const need of needs) {
+			const from = posix.dirname(need);
+			if (from !== folder && !LAYERS[folder].includes(from) && !UPWARD.has(`${key} -> ${need}`)) {
+				problems.push(`${key} requires ${need}, but ${folder}/ may only require from ${[folder, ...LAYERS[folder]].join(", ")}`);
+			}
+		}
+	}
+	return problems;
+}
+
 // One `modules["Key"] = function() ... end` block per source file.
 function definitions() {
 	const files = listModules(SRC);
@@ -222,6 +262,10 @@ function definitions() {
 	const cycle = requireCycle(graph);
 	if (cycle) {
 		throw new Error(`these modules require each other: ${cycle.join(" -> ")}`);
+	}
+	const upward = misplaced(graph);
+	if (upward.length > 0) {
+		throw new Error(upward.join("\n"));
 	}
 	return { blocks, version };
 }

@@ -15,8 +15,8 @@ const SRC = join(ROOT, "src");
 const INTERNAL = {
 	"Core/Arc.luau": true,
 	"Core/Env.luau": true,
-	"Components/Popup.luau": true,
-	"Components/Dialog.luau": ["Name", "LayoutOrder", "Size", "Variant", "Effect"],
+	"Overlays/Popup.luau": true,
+	"Overlays/Dialog.luau": ["Name", "LayoutOrder", "Size", "Variant", "Effect"],
 };
 
 // Option names are the keys written as `Name = "type"` inside Schema.luau.

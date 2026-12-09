@@ -1,7 +1,7 @@
 -- 256 rows built at once held desktop Studio for 342 ms in one frame, so tabs
 -- with Build are spread over later frames.
 
-local Strings = require("./Strings")
+local Strings = require("../Core/Strings")
 
 -- Marks a pause we asked for, to tell it from a Build that yields on its own.
 local PAUSE = {}
