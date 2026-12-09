@@ -9,24 +9,19 @@ local UserInputService = game:GetService("UserInputService")
 
 local Assets = require("./Core/Assets")
 local Config = require("./Features/Config")
-local ConfigSection = require("./Features/ConfigSection")
 local Create = require("./Core/Create")
 local Dialog = require("./Overlays/Dialog")
 local Drag = require("./Core/Drag")
 local Env = require("./Core/Env")
 local Hairline = require("./Core/Hairline")
-local Hud = require("./Features/Hud")
 local Icons = require("./Core/Icons")
 local KeySystem = require("./Features/KeySystem")
 local Motion = require("./Core/Motion")
 local Notifications = require("./Overlays/Notifications")
-local QuickBar = require("./Features/QuickBar")
-local Sheet = require("./Containers/Sheet")
 local Palettes = require("./Themes/Palettes")
 local Presets = require("./Themes/Presets")
 local Schema = require("./Core/Schema")
 local Scope = require("./Core/Scope")
-local SettingsTab = require("./Features/SettingsTab")
 local Signal = require("./Core/Signal")
 local Strings = require("./Core/Strings")
 local Styles = require("./Core/Styles")
@@ -87,38 +82,6 @@ local Halcyon = {
 }
 
 library.version = Halcyon.Version
-
-function Window:SettingsTab(options)
-	return Translate.quietly(SettingsTab.build, self, options)
-end
-
--- The config block (name, save, load, delete, load on start) on any tab
--- or section.
-function Window:ConfigSection(target, options)
-	return Translate.quietly(ConfigSection.build, self, target, options)
-end
-
--- A panel that slides over the page from the right; see Sheet.luau.
-function Window:Sheet(options)
-	return Sheet.new(self, options)
-end
-
--- A floating bar of chosen toggles and buttons; see QuickBar.luau.
-function Window:QuickBar(options)
-	return QuickBar.new(self, options)
-end
-
-function Window:Watermark(options)
-	return Hud.watermark(self, options)
-end
-
-function Window:KeybindList(options)
-	return Hud.keybindList(self, options)
-end
-
-function Window:SetAccent(color)
-	Theme.setAccent(color)
-end
 
 local function folderFor(options)
 	return Env.safeName(options.Folder or options.Title) or "Default"

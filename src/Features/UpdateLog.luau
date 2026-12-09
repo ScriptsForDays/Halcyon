@@ -7,10 +7,9 @@ local Panels = require("../Overlays/Panels")
 local Row = require("../Elements/Row")
 local Strings = require("../Core/Strings")
 local Styles = require("../Core/Styles")
+local UpdateKinds = require("../Core/UpdateKinds")
 
-local KINDS = { "New", "Improved", "Fixed", "Removed", "Security" }
-local ROLES = { New = "accent", Improved = "info", Fixed = "success", Removed = "danger", Security = "warning" }
-local ICONS = { New = "plus", Improved = "zap", Fixed = "wrench", Removed = "trash-2", Security = "shield-check" }
+local KINDS, ROLES, ICONS = UpdateKinds.order, UpdateKinds.roles, UpdateKinds.icons
 
 -- How releases are drawn (kind "UpdateLog").
 --   section  the Section look each release uses
@@ -20,16 +19,6 @@ Styles.register("UpdateLog", "Cards", { section = "Card" })
 Styles.register("UpdateLog", "Compact", { section = "Outlined", compact = true })
 
 local UpdateLog = {}
-
--- `true`, a table of settings, or anything else for none.
-function UpdateLog.settings(value)
-	if value == true then
-		return {}
-	elseif type(value) == "table" then
-		return value
-	end
-	return nil
-end
 
 -- Version strings compare number by number: 2.10 is newer than 2.9.
 local function newer(a, b)
@@ -50,15 +39,7 @@ local function newer(a, b)
 end
 
 local function entriesOf(update)
-	local list = {}
-	for _, entry in update.Entries or {} do
-		if type(entry) == "string" then
-			table.insert(list, { Kind = "New", Text = entry })
-		elseif type(entry) == "table" and entry.Text then
-			table.insert(list, { Kind = if ROLES[entry.Kind] then entry.Kind else "New", Title = if entry.Title then tostring(entry.Title) else nil, Text = tostring(entry.Text) })
-		end
-	end
-	return list
+	return UpdateKinds.entries(update.Entries)
 end
 
 -- The release header's icon sits this far in from the card's edge. Text in a

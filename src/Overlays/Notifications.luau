@@ -151,12 +151,6 @@ local function remember(library, toast)
 	log.Added:Fire(entry)
 end
 
-local function centred(instance)
-	instance.AnchorPoint = Vector2.new(0.5, 0.5)
-	instance.Position = UDim2.fromScale(0.5, 0.5)
-	return instance
-end
-
 local function toastStack(library)
 	if library.toasts then
 		return library.toasts
@@ -339,7 +333,7 @@ local function buildLead(toast, kind, parent)
 		local disc = Create.new("Frame", { Name = "Disc", Size = UDim2.fromOffset(44, 44), Theme = { BackgroundColor3 = kind.role }, Parent = parent })
 		Create.corner(-1, disc)
 		toast.tile, toast.tileRole = disc, "fill"
-		toast.icon = centred(Create.icon(options.Icon or "trophy", 22, "onAccent", disc))
+		toast.icon = Create.centred(Create.icon(options.Icon or "trophy", 22, "onAccent", disc))
 		return
 	end
 	if style == "Snackbar" and not options.Icon then
@@ -359,7 +353,7 @@ local function buildLead(toast, kind, parent)
 	})
 	Create.corner(8, tile)
 	toast.tile, toast.tileRole = tile, "tint"
-	toast.icon = centred(Create.icon(options.Icon or kind.icon, 16, kind.role, tile))
+	toast.icon = Create.centred(Create.icon(options.Icon or kind.icon, 16, kind.role, tile))
 end
 
 -- Title, content, buttons and (for Progress) the bar the hub fills.
@@ -539,7 +533,7 @@ local function buildTrailing(library, toast, parent, card)
 	local close = Create.new("TextButton", { Name = "Close", Size = UDim2.fromOffset(24, 24), LayoutOrder = 3, Parent = parent })
 	Create.corner(6, close)
 	toast.close = close
-	local cross = centred(Create.icon("x", 14, "textMuted", close))
+	local cross = Create.centred(Create.icon("x", 14, "textMuted", close))
 	-- Shown while the card is hovered; always on a touch screen, which has no hover.
 	cross.ImageTransparency = if library.touch then 0 else 1
 	scope:connect(close.Activated, function()

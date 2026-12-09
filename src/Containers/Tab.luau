@@ -561,6 +561,8 @@ function Tab:Page(options)
 	return Tab.page(self, self, options)
 end
 
+-- Defined here and not in Section.luau: a page is built by Tab, and Tab
+-- requires Section, so Section cannot require Tab back.
 function Section:Page(options)
 	return Tab.page(self.tab, self, options)
 end

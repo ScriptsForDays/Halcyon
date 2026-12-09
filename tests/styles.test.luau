@@ -97,3 +97,9 @@ local plain = Halcyon:CreateWindow({ Title = "Plain", Folder = "PlainHub" })
 Stub.equal(Tokens.textScale, 1, "a later window without the option is back to normal size")
 Stub.equal(Tokens.names.density, "Default", "and normal density")
 plain:Unload()
+
+-- Navigation and Minimize are kinds like any other, so Styles picks them too.
+local styled = Halcyon:CreateWindow({ Title = "Styled", Folder = "StyledNavigation", SavePreferences = false, Styles = { Navigation = "Rail", Minimize = "Pill" } })
+Stub.equal(styled.tabStyle, "Rail", "Styles.Navigation picks the navigation layout")
+Stub.equal(styled.minimizeStyle, "Pill", "Styles.Minimize picks where a minimised window goes")
+styled:Unload()
